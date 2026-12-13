@@ -1,0 +1,13 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}Hesap şifreniz {% if sifirlama %}sıfırlandı{% else %}değiştirildi{% endif %}. Siz değilseniz hemen işlem yapın.{% endblock %}
+{% block icerik %}
+<h1 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">✅ Şifreniz {% if sifirlama %}sıfırlandı{% else %}değiştirildi{% endif %}</h1>
+<p style="margin:0 0 6px 0;">Merhaba {{ kullanici.ad_soyad }},</p>
+<p style="margin:0 0 14px 0;">{{ site_adi }} hesabınızın şifresi az önce {% if sifirlama %}"Şifremi unuttum" bağlantısıyla sıfırlandı{% else %}Hesap Ayarları'ndan değiştirildi{% endif %}. Güvenliğiniz için diğer cihazlardaki oturumlar kapatıldı.</p>
+<p style="margin:0 0 14px 0;">Bu işlemi siz yaptıysanız başka bir şey yapmanıza gerek yok.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" style="background:#3b1220;border:1px solid #7f1d1d;border-radius:10px;width:100%;"><tr><td style="padding:12px 16px;font-size:13px;color:#fecaca;">
+  <b>Bu işlemi siz yapmadınız mı?</b> Hesabınızı geri almak için hemen
+  <a href="{{ site_url }}" style="color:#fca5a5;">sitede "Şifremi unuttum"</a> ile yeni şifre belirleyin ve Yardım &amp; Destek'ten bize yazın.
+</td></tr></table>
+{% endblock %}
+{% block guvenlik %}{% include "emails/_guvenlik_tablosu.html" %}{% endblock %}

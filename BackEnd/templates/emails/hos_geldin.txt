@@ -1,0 +1,5 @@
+{% autoescape off %}
+Merhaba {{ kullanici.ad_soyad }},
+
+{{ site_adi }} ailesine hoş geldin! Vizyondaki filmler: {{ site_url }}
+{% endautoescape %}

@@ -1,0 +1,12 @@
+{% autoescape off %}
+Merhaba {{ kullanici.ad_soyad }},
+
+{{ bilet.seans.film.ad }} – {{ baslangic|date:"d.m.Y" }} {{ baslangic|time:"H:i" }}, koltuk {{ bilet.koltuk.kod }} biletiniz ({{ bilet.bilet_no }}) iptal edildi.
+
+Site bakiyenize eklenen tutar: +{{ iade_tutari }} TL{% if bakiye is not None %}
+Güncel site bakiyeniz: {{ bakiye }} TL{% endif %}
+
+Bakiyenizi bir sonraki bilet alımınızda ödeme ekranındaki "Site bakiyemi kullan" seçeneğiyle harcayabilirsiniz. Sitede sağ üstte adınıza tıklayıp "Site Bakiyem"i açarak bakiyenizi görebilirsiniz.
+
+UYARI: Bu tutar banka hesabınıza veya kartınıza iade edilmez. Kendi isteğinizle yaptığınız iptallerde bilet bedeli yalnızca site bakiyesi olarak iade edilir. Bu kural Kullanım Sözleşmesi'nin 3. maddesinde ve Mesafeli Satış Sözleşmesi'nin 4. maddesinde yer alır.
+{% endautoescape %}

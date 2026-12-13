@@ -1,0 +1,17 @@
+{% extends "emails/_base.html" %}
+{% block icerik %}
+<p>Merhaba {{ kullanici.ad_soyad }},</p>
+<p>Ödemeniz alındı, biletleriniz hazır! 🎬</p>
+<table style="width:100%;border-collapse:collapse;color:#eee;">
+  <tr><td style="padding:4px 0;color:#aaa;">Film</td><td><b>{{ seans.film.ad }}</b></td></tr>
+  <tr><td style="padding:4px 0;color:#aaa;">Tarih / Saat</td><td>{{ baslangic|date:"d.m.Y" }} {{ baslangic|time:"H:i" }}</td></tr>
+  <tr><td style="padding:4px 0;color:#aaa;">Salon</td><td>{{ seans.salon.ad }}</td></tr>
+  <tr><td style="padding:4px 0;color:#aaa;">Dil</td><td>{{ seans.get_dil_display }}</td></tr>
+  <tr><td style="padding:4px 0;color:#aaa;">Koltuk(lar)</td><td>{% for b in biletler %}{{ b.koltuk.kod }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
+  <tr><td style="padding:4px 0;color:#aaa;">Sipariş No</td><td>{{ siparis.siparis_no }}</td></tr>
+  <tr><td style="padding:4px 0;color:#aaa;">Toplam</td><td><b>{{ siparis.tutar }} ₺</b></td></tr>
+</table>
+<p>Bilet numaralarınız: {% for b in biletler %}<code>{{ b.bilet_no }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+<p>{% if ebilet_var %}<b>E-biletiniz ektedir (PDF):</b> her koltuğun giriş QR kodu tek sayfada. Salon girişindeki kioskta QR kodu okutmanız yeterli; okunmazsa bilet numarasını yazabilirsiniz. Girişler seanstan 30 dakika önce açılır.<br>{% endif %}{% if fatura_var %}e-Arşiv faturanız da bu e-postanın ekindedir (PDF).{% endif %}</p>
+<p style="font-size:13px;color:#b9b3c9;">İptal koşulu: Biletinizi seanstan 2 saat öncesine kadar "Biletlerim" sayfasından iptal edebilirsiniz. İptal edilen biletin bedeli <b>site bakiyesi</b> olarak iade edilir; banka hesabınıza veya kartınıza iade yapılmaz (Kullanım Sözleşmesi md. 3).</p>
+{% endblock %}

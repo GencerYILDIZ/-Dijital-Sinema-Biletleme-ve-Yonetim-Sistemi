@@ -1,0 +1,19 @@
+{% autoescape off %}
+Merhaba {{ kullanici.ad_soyad }},
+
+Ödemeniz alındı, biletleriniz hazır!
+
+Film: {{ seans.film.ad }}
+Tarih/Saat: {{ baslangic|date:"d.m.Y" }} {{ baslangic|time:"H:i" }}
+Salon: {{ seans.salon.ad }}
+Dil: {{ seans.get_dil_display }}
+Koltuk(lar): {% for b in biletler %}{{ b.koltuk.kod }}{% if not forloop.last %}, {% endif %}{% endfor %}
+Bilet no: {% for b in biletler %}{{ b.bilet_no }}{% if not forloop.last %}, {% endif %}{% endfor %}
+Sipariş No: {{ siparis.siparis_no }}
+Toplam: {{ siparis.tutar }} TL
+
+{% if ebilet_var %}E-biletiniz ektedir (PDF): her koltuğun giriş QR kodu tek sayfada. Salon girişindeki kioskta QR kodu okutmanız yeterli; okunmazsa bilet numarasını yazabilirsiniz. Girişler seanstan 30 dakika önce açılır.
+{% endif %}{% if fatura_var %}e-Arşiv faturanız ektedir (PDF).{% endif %}
+
+İptal koşulu: Biletinizi seanstan 2 saat öncesine kadar "Biletlerim" sayfasından iptal edebilirsiniz. İptal edilen biletin bedeli site bakiyesi olarak iade edilir; banka hesabınıza veya kartınıza iade yapılmaz (Kullanım Sözleşmesi md. 3).
+{% endautoescape %}

@@ -1,0 +1,8 @@
+<tr><td style="padding:14px 4px 0 4px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#15111f;border:1px solid #2c2540;border-radius:10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#b9b9c6;">
+    <tr><td style="padding:12px 16px;">
+      <b style="color:#ececf1;">İşlem bilgisi</b><br>
+      Zaman: {{ zaman|date:"d.m.Y H:i" }}{% if cihaz %}<br>Cihaz: {{ cihaz }}{% endif %}{% if ip %}<br>IP adresi: {{ ip }}{% endif %}
+    </td></tr>
+  </table>
+</td></tr>

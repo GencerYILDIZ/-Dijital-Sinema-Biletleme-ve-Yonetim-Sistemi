@@ -1,0 +1,6 @@
+{% extends "emails/_base.html" %}
+{% block icerik %}
+<p>Merhaba {{ kullanici.ad_soyad }},</p>
+<p>{{ site_adi }} ailesine hoş geldin! Vizyondaki filmlere göz atıp koltuğunu hemen seçebilirsin.</p>
+<p><a href="{{ site_url }}" style="color:#a78bfa;">Filmlere göz at →</a></p>
+{% endblock %}

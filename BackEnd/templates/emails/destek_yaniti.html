@@ -1,0 +1,13 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}{{ talep.talep_no }} · {{ talep.konu }}{% endblock %}
+{% block icerik %}
+<p>Merhaba{% if ad %} {{ ad }}{% endif %},</p>
+<p><strong>{{ talep.talep_no }} · {{ talep.konu }}</strong> konulu destek talebinize ekibimiz yanıt verdi:</p>
+<div style="background:#120e22;border-left:3px solid #a100ff;border-radius:8px;padding:14px 16px;margin:14px 0;white-space:pre-line;">{{ yanit.metin }}</div>
+{% if uye %}
+<p>Yanıtlamak veya konuşmanın tamamını görmek için sitede <strong>AI Entegreli Yardım ve Destek › Destek Taleplerim</strong> bölümüne gidin.</p>
+<p><a href="{{ site_url }}/#yardim" style="color:#a78bfa;">Talebi görüntüle →</a></p>
+{% else %}
+<p>Ek bir sorunuz olursa sitedeki Yardım ve Destek sayfasından yeni bir mesaj bırakabilirsiniz.</p>
+{% endif %}
+{% endblock %}

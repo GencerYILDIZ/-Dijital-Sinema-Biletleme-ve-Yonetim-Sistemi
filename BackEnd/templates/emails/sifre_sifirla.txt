@@ -1,0 +1,13 @@
+{% autoescape off %}ŞİFRE SIFIRLAMA
+
+Merhaba {{ kullanici.ad_soyad }},
+
+Hesabınız için şifre sıfırlama isteği aldık. Yeni şifre belirlemek için:
+{{ link }}
+
+Bağlantı {{ saat }} saat geçerlidir ve tek kullanımlıktır.
+Bu isteği siz yapmadıysanız bir şey yapmanıza gerek yok; şifreniz değişmez.
+
+İstek: {{ zaman|date:"d.m.Y H:i" }}{% if cihaz %} · {{ cihaz }}{% endif %}{% if ip %} · IP {{ ip }}{% endif %}
+{{ site_adi }} – {{ site_url }}
+{% endautoescape %}

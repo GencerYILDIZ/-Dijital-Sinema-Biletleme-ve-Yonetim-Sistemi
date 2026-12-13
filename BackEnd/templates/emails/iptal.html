@@ -1,0 +1,19 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}{{ iade_tutari }} ₺ site bakiyenize eklendi{% endblock %}
+{% block icerik %}
+<p>Merhaba {{ kullanici.ad_soyad }},</p>
+<p><b>{{ bilet.seans.film.ad }}</b> – {{ baslangic|date:"d.m.Y" }} {{ baslangic|time:"H:i" }}, {{ bilet.seans.salon.ad }}, koltuk <b>{{ bilet.koltuk.kod }}</b> biletiniz ({{ bilet.bilet_no }}) iptal edildi.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:14px 0;background:#13301f;border:1px solid #2f7a4b;border-radius:12px;">
+  <tr><td style="padding:14px 16px;color:#ececf1;">
+    <div style="font-size:13px;color:#9fd9b4;">Site bakiyenize eklenen tutar</div>
+    <div style="font-size:26px;font-weight:800;color:#4ade80;">+{{ iade_tutari }} ₺</div>
+    {% if bakiye is not None %}<div style="font-size:13px;color:#cfe9d9;">Güncel site bakiyeniz: <b>{{ bakiye }} ₺</b></div>{% endif %}
+  </td></tr>
+</table>
+<p>Bakiyenizi bir sonraki bilet alımınızda, ödeme ekranındaki <b>"Site bakiyemi kullan"</b> seçeneğiyle harcayabilirsiniz. Bakiyenizi görmek için sitede sağ üstte adınıza tıklayıp <b>"Site Bakiyem"</b>i açabilirsiniz.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:14px 0;background:#3a2a08;border:1px solid #a16207;border-radius:12px;">
+  <tr><td style="padding:12px 16px;color:#fde68a;font-size:14px;">
+    ⚠️ <b>Bu tutar banka hesabınıza veya kartınıza iade edilmez.</b> Kendi isteğinizle yaptığınız iptallerde bilet bedeli yalnızca site bakiyesi olarak iade edilir. Bu kural, üye olurken onayladığınız <b>Kullanım Sözleşmesi'nin 3. maddesinde</b> ve satın alırken onayladığınız <b>Mesafeli Satış Sözleşmesi'nin 4. maddesinde</b> yer alır.
+  </td></tr>
+</table>
+{% endblock %}

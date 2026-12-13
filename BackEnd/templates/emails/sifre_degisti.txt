@@ -1,0 +1,13 @@
+{% autoescape off %}ŞİFRENİZ {% if sifirlama %}SIFIRLANDI{% else %}DEĞİŞTİRİLDİ{% endif %}
+
+Merhaba {{ kullanici.ad_soyad }},
+
+{{ site_adi }} hesabınızın şifresi az önce {% if sifirlama %}"Şifremi unuttum" bağlantısıyla sıfırlandı{% else %}Hesap Ayarları'ndan değiştirildi{% endif %}.
+Diğer cihazlardaki oturumlar kapatıldı.
+
+Bu işlemi siz yapmadıysanız hemen sitede "Şifremi unuttum" ile yeni şifre belirleyin
+ve Yardım & Destek'ten bize yazın: {{ site_url }}
+
+İşlem: {{ zaman|date:"d.m.Y H:i" }}{% if cihaz %} · {{ cihaz }}{% endif %}{% if ip %} · IP {{ ip }}{% endif %}
+{{ site_adi }} – {{ site_url }}
+{% endautoescape %}

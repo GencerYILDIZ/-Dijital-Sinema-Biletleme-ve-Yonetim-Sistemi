@@ -1,0 +1,14 @@
+{% autoescape off %}E-POSTA ADRESİNİZİ DOĞRULAYIN
+
+Merhaba {{ kullanici.ad_soyad }},
+
+{{ site_adi }}'e hoş geldiniz! Hesabınızı etkinleştirmek için doğrulama kodunuz:
+
+    {{ kod }}
+
+Kod {{ dakika }} dakika geçerlidir ve tek kullanımlıktır.
+Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz.
+
+İşlem: {{ zaman|date:"d.m.Y H:i" }}{% if cihaz %} · {{ cihaz }}{% endif %}{% if ip %} · IP {{ ip }}{% endif %}
+{{ site_adi }} – {{ site_url }}
+{% endautoescape %}

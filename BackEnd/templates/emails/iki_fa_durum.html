@@ -1,0 +1,16 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}İki adımlı doğrulama {% if aktif %}açıldı{% else %}kapatıldı{% endif %}.{% endblock %}
+{% block icerik %}
+<h1 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">{% if aktif %}🛡️ İki adımlı doğrulama açıldı{% else %}⚠️ İki adımlı doğrulama kapatıldı{% endif %}</h1>
+<p style="margin:0 0 6px 0;">Merhaba {{ kullanici.ad_soyad }},</p>
+{% if aktif %}
+<p style="margin:0 0 14px 0;">Hesabınız artık daha güvenli. Bundan sonra her girişte şifrenize ek olarak bu adrese gönderilen <b>6 haneli kodu</b> girmeniz istenecek.</p>
+{% else %}
+<p style="margin:0 0 14px 0;">Hesabınızda iki adımlı doğrulama <b>kapatıldı</b>. Artık girişte sadece şifreniz istenecek. Güvenliğiniz için tekrar açmanızı öneririz:
+  <a href="{{ site_url }}/#hesap" style="color:#a78bfa;">Hesap Ayarları › Güvenlik</a></p>
+{% endif %}
+<table role="presentation" cellspacing="0" cellpadding="0" style="background:#3b1220;border:1px solid #7f1d1d;border-radius:10px;width:100%;"><tr><td style="padding:12px 16px;font-size:13px;color:#fecaca;">
+  <b>Bu değişikliği siz yapmadınız mı?</b> Hemen sitede "Şifremi unuttum" ile şifrenizi yenileyin.
+</td></tr></table>
+{% endblock %}
+{% block guvenlik %}{% include "emails/_guvenlik_tablosu.html" %}{% endblock %}

@@ -1,0 +1,8 @@
+{% autoescape off %}Merhaba{% if ad %} {{ ad }}{% endif %},
+
+{{ talep.talep_no }} · {{ talep.konu }} konulu destek talebinize ekibimiz yanıt verdi:
+
+{{ yanit.metin }}
+
+{% if uye %}Yanıtlamak için: {{ site_url }}/#yardim (Destek Taleplerim){% else %}Ek sorularınız için: {{ site_url }}/#yardim{% endif %}
+{% endautoescape %}

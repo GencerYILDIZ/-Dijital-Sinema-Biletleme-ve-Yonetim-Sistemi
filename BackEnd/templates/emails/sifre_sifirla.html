@@ -1,0 +1,15 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}Şifrenizi sıfırlamak için bağlantı {{ saat }} saat geçerli.{% endblock %}
+{% block icerik %}
+<h1 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">Şifrenizi mi unuttunuz?</h1>
+<p style="margin:0 0 6px 0;">Merhaba {{ kullanici.ad_soyad }},</p>
+<p style="margin:0 0 18px 0;">Hesabınız için şifre sıfırlama isteği aldık. Yeni şifre belirlemek için aşağıdaki butona tıklayın:</p>
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="border-radius:10px;background:#7c3aed;">
+  <a href="{{ link }}" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:bold;font-size:15px;text-decoration:none;">Yeni şifre belirle</a>
+</td></tr></table>
+<p style="margin:18px 0 6px 0;font-size:13px;color:#a6a6b0;">Buton çalışmazsa bu adresi tarayıcınıza yapıştırın:<br>
+  <a href="{{ link }}" style="color:#a78bfa;word-break:break-all;">{{ link }}</a></p>
+<p style="margin:12px 0 0 0;">Bağlantı <b>{{ saat }} saat</b> geçerlidir ve tek kullanımlıktır.</p>
+<p style="margin:12px 0 0 0;color:#a6a6b0;font-size:13px;">Bu isteği siz yapmadıysanız hiçbir şey yapmanıza gerek yok; şifreniz değişmez.</p>
+{% endblock %}
+{% block guvenlik %}{% include "emails/_guvenlik_tablosu.html" %}{% endblock %}

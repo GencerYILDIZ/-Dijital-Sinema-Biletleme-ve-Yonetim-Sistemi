@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>{{ konu }}</title>
+</head>
+<body style="margin:0;padding:0;background:#0f0b1a;">
+  <span style="display:none!important;visibility:hidden;opacity:0;height:0;width:0;overflow:hidden;">{% block onizleme %}{% endblock %}</span>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0f0b1a;">
+    <tr><td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;font-family:Arial,Helvetica,sans-serif;">
+        <tr><td style="padding:0 4px 18px 4px;font-size:30px;font-weight:800;letter-spacing:-1px;color:#ffffff;">
+          🍿 <span style="color:#a100ff;">Duck</span>Cine
+        </td></tr>
+        <tr><td style="background:#1b1530;border-radius:14px;padding:28px 26px;color:#ececf1;font-size:15px;line-height:1.6;">
+          {% block icerik %}{% endblock %}
+        </td></tr>
+        {% block guvenlik %}{% endblock %}
+        <tr><td style="padding:18px 6px 0 6px;color:#8a8a99;font-size:12px;line-height:1.5;">
+          Bu e-posta {{ site_adi }} hesabınızla ilgili bir işlem nedeniyle otomatik gönderildi; lütfen yanıtlamayın.<br>
+          <a href="{{ site_url }}" style="color:#a78bfa;text-decoration:none;">{{ site_url }}</a>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

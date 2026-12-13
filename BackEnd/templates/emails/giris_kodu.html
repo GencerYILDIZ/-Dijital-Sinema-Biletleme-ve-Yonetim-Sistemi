@@ -1,0 +1,14 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}Giriş kodunuz {{ kod }}. Bu girişi siz yapmadıysanız şifrenizi değiştirin.{% endblock %}
+{% block icerik %}
+<h1 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">🔐 Giriş doğrulama kodu</h1>
+<p style="margin:0 0 6px 0;">Merhaba {{ kullanici.ad_soyad }},</p>
+<p style="margin:0;">Hesabınızda <b>iki adımlı doğrulama</b> açık. Girişi tamamlamak için bu kodu kullanın:</p>
+{% include "emails/_kod_kutusu.html" %}
+<p style="margin:0 0 14px 0;">Kod <b>{{ dakika }} dakika</b> geçerlidir. Kodu kimseyle paylaşmayın; {{ site_adi }} çalışanları kodunuzu asla istemez.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" style="background:#3b1220;border:1px solid #7f1d1d;border-radius:10px;width:100%;"><tr><td style="padding:12px 16px;font-size:13px;color:#fecaca;">
+  <b>Bu girişi siz yapmadınız mı?</b> Şifreniz başkasının elinde olabilir. Hemen şifrenizi değiştirin:
+  <a href="{{ site_url }}/#hesap" style="color:#fca5a5;">Hesap Ayarları</a>
+</td></tr></table>
+{% endblock %}
+{% block guvenlik %}{% include "emails/_guvenlik_tablosu.html" %}{% endblock %}

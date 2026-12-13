@@ -1,0 +1,16 @@
+{% autoescape off %}GİRİŞ DOĞRULAMA KODU (2 ADIMLI DOĞRULAMA)
+
+Merhaba {{ kullanici.ad_soyad }},
+
+Girişi tamamlamak için kodunuz:
+
+    {{ kod }}
+
+Kod {{ dakika }} dakika geçerlidir. Kodu kimseyle paylaşmayın.
+
+Bu girişi siz yapmadıysanız şifreniz başkasının elinde olabilir; hemen değiştirin:
+{{ site_url }}/#hesap
+
+İşlem: {{ zaman|date:"d.m.Y H:i" }}{% if cihaz %} · {{ cihaz }}{% endif %}{% if ip %} · IP {{ ip }}{% endif %}
+{{ site_adi }} – {{ site_url }}
+{% endautoescape %}

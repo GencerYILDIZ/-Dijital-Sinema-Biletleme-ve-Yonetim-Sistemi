@@ -1,0 +1,11 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}İki adımlı doğrulamayı açmak için kodunuz {{ kod }}.{% endblock %}
+{% block icerik %}
+<h1 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">🛡️ İki adımlı doğrulamayı açın</h1>
+<p style="margin:0 0 6px 0;">Merhaba {{ kullanici.ad_soyad }},</p>
+<p style="margin:0;">Hesap Ayarları'nda <b>iki adımlı doğrulamayı açma</b> isteğinde bulundunuz. Onaylamak için bu kodu girin:</p>
+{% include "emails/_kod_kutusu.html" %}
+<p style="margin:0 0 14px 0;">Kod <b>{{ dakika }} dakika</b> geçerlidir. Açıldıktan sonra her girişte bu adrese bir kod göndereceğiz.</p>
+<p style="margin:0;font-size:13px;color:#a1a1aa;">Bu isteği siz yapmadıysanız bu e-postayı yok sayın ve şifrenizi değiştirin.</p>
+{% endblock %}
+{% block guvenlik %}{% include "emails/_guvenlik_tablosu.html" %}{% endblock %}

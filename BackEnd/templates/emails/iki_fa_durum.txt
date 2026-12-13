@@ -1,0 +1,11 @@
+{% autoescape off %}İKİ ADIMLI DOĞRULAMA {% if aktif %}AÇILDI{% else %}KAPATILDI{% endif %}
+
+Merhaba {{ kullanici.ad_soyad }},
+
+{% if aktif %}Bundan sonra her girişte şifrenize ek olarak bu adrese gönderilen 6 haneli kod istenecek.{% else %}İki adımlı doğrulama kapatıldı; girişte artık sadece şifreniz istenecek. Tekrar açmanızı öneririz: {{ site_url }}/#hesap{% endif %}
+
+Bu değişikliği siz yapmadıysanız hemen sitede "Şifremi unuttum" ile şifrenizi yenileyin.
+
+İşlem: {{ zaman|date:"d.m.Y H:i" }}{% if cihaz %} · {{ cihaz }}{% endif %}{% if ip %} · IP {{ ip }}{% endif %}
+{{ site_adi }} – {{ site_url }}
+{% endautoescape %}

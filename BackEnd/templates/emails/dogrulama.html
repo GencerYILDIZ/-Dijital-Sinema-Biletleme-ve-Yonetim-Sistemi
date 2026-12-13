@@ -1,0 +1,11 @@
+{% extends "emails/_base.html" %}
+{% block onizleme %}Doğrulama kodunuz {{ kod }} – {{ dakika }} dakika geçerli.{% endblock %}
+{% block icerik %}
+<h1 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">E-posta adresinizi doğrulayın</h1>
+<p style="margin:0 0 6px 0;">Merhaba {{ kullanici.ad_soyad }},</p>
+<p style="margin:0;">{{ site_adi }}'e hoş geldiniz! Hesabınızı etkinleştirmek için aşağıdaki kodu kayıt penceresine girin:</p>
+{% include "emails/_kod_kutusu.html" %}
+<p style="margin:0 0 10px 0;">Kod <b>{{ dakika }} dakika</b> geçerlidir ve tek kullanımlıktır.</p>
+<p style="margin:0;color:#a6a6b0;font-size:13px;">Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz; adresiniz doğrulanmadan hesap kullanılamaz.</p>
+{% endblock %}
+{% block guvenlik %}{% include "emails/_guvenlik_tablosu.html" %}{% endblock %}

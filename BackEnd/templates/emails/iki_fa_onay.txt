@@ -1,0 +1,12 @@
+{% autoescape off %}İKİ ADIMLI DOĞRULAMAYI AÇMA KODU
+
+Merhaba {{ kullanici.ad_soyad }},
+
+İki adımlı doğrulamayı açmak için kodunuz:
+
+    {{ kod }}
+
+Kod {{ dakika }} dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayın.
+
+{{ site_adi }} – {{ site_url }}
+{% endautoescape %}
