@@ -1,0 +1,77 @@
+/* =====================================================================
+   Hesap Ayarları – yeni düzen: solda profil kartı (avatar, rozetler, menü),
+   sağda başlıklı bölümler. Renkler duckcine.css'teki --dc-* değişkenlerinden.
+   ===================================================================== */
+.dc-hesap {
+    --h-derin: color-mix(in srgb, var(--dc-bg) 55%, #000);
+    --h-cizgi: color-mix(in srgb, var(--dc-surface), #fff 15%);
+    --h-y1: color-mix(in srgb, var(--dc-surface) 55%, var(--dc-bg));
+    --h-y3: color-mix(in srgb, var(--dc-surface), #fff 5%);
+    --h-ana-acik: color-mix(in srgb, var(--dc-purple) 55%, #fff);
+}
+.dc-hesap { max-width: 1120px; }
+.dc-hesap-ust { margin-bottom: 1.6rem; }
+.dc-hesap-ust h2 { font-weight: 800; letter-spacing: -.02em; margin: 0; }
+.dc-hesap-ust p { color: #9a9aa6; margin: .25rem 0 0; }
+.dc-hesap-kart {
+    position: sticky; top: calc(var(--dc-nav-h, 80px) + 20px); overflow: hidden;
+    background: var(--dc-surface); border: 1px solid color-mix(in srgb, #fff 6%, transparent); border-radius: calc(12px + 8px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+}
+.dc-hesap-kapak { height: 92px; background: radial-gradient(circle at 20% 0%, var(--dc-brand-purple), transparent 60%), linear-gradient(120deg, var(--dc-purple-hover), var(--dc-purple)); }
+.dc-hesap-profil { padding: 0 22px 18px; text-align: center; margin-top: -48px; }
+.dc-hesap-profil img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 4px solid var(--dc-surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); background: var(--h-y3); }
+.dc-hesap-profil h3 { font-size: 1.2rem; font-weight: 700; margin: .7rem 0 .1rem; }
+.dc-hesap-profil .kim { color: #9a9aa6; font-size: .86rem; word-break: break-all; }
+.dc-hesap-rozetler { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: .8rem; }
+.dc-hesap-rozetler span { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 4px 10px; background: color-mix(in srgb, #fff 6%, transparent); color: #c9c9d3; }
+.dc-hesap-rozetler .iyi { background: rgba(34, 197, 94, .14); color: #4ade80; }
+.dc-hesap-rozetler .uyari { background: rgba(245, 158, 11, .14); color: #fbbf24; }
+.dc-hesap-rozetler .mor { background: color-mix(in srgb, var(--dc-purple) 20%, transparent); color: var(--h-ana-acik); }
+.dc-hesap-menu { border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.dc-hesap-menu .nav-link {
+    display: flex; align-items: center; gap: .8rem; border: 0 !important; background: transparent; width: 100%; text-align: left;
+    color: color-mix(in srgb, #f8f9fa 80%, transparent) !important; border-radius: 12px !important; padding: .7rem .8rem;
+}
+.dc-hesap-menu .nav-link i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, #fff 5%, transparent); color: #9a9aa6; flex: none; }
+.dc-hesap-menu .nav-link b { display: block; font-size: .92rem; font-weight: 600; }
+.dc-hesap-menu .nav-link small { display: block; font-size: .74rem; color: #8b8b96; }
+.dc-hesap-menu .nav-link:hover { background: color-mix(in srgb, #fff 4%, transparent); }
+.dc-hesap-menu .nav-link.active { background: color-mix(in srgb, var(--dc-purple) 14%, transparent) !important; color: #fff !important; }
+.dc-hesap-menu .nav-link.active i { background: var(--dc-purple); color: #fff; }
+.dc-hesap-bolum {
+    background: var(--dc-surface); border: 1px solid color-mix(in srgb, #fff 6%, transparent); border-radius: calc(12px + 8px);
+    padding: 26px 28px; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); margin-bottom: 20px;
+}
+.dc-hesap-bolum-ust { display: flex; align-items: flex-start; gap: .9rem; margin-bottom: 1.4rem; }
+.dc-hesap-bolum-ust > i { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--dc-purple) 18%, transparent); color: var(--h-ana-acik); font-size: 1.05rem; }
+.dc-hesap-bolum-ust h4 { margin: 0; font-size: 1.12rem; font-weight: 700; }
+.dc-hesap-bolum-ust p { margin: .15rem 0 0; color: #9a9aa6; font-size: .88rem; }
+.dc-hesap .dc-input { background-color: var(--h-derin) !important; border-color: var(--h-cizgi) !important; padding: .65rem .9rem; }
+.dc-hesap .form-label { font-size: .86rem; font-weight: 600; color: color-mix(in srgb, #f8f9fa 85%, transparent); }
+.dc-hesap .dc-input:disabled { opacity: .6; }
+/* avatar seçici */
+.dc-hesap #avatarOptions { gap: 14px !important; }
+.dc-hesap .avatar-option { position: relative; }
+.dc-hesap .avatar-option img { width: 74px; height: 74px; border: 3px solid transparent !important; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.dc-hesap .avatar-option:hover img { transform: translateY(-3px); }
+.dc-hesap .avatar-option input:checked + img { border-color: var(--dc-purple) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--dc-purple) 25%, transparent); }
+.dc-hesap .avatar-option input:checked ~ div { color: var(--h-ana-acik); font-weight: 700; }
+.dc-hesap .iki-fa-kutu { background: var(--h-y1); border: 1px solid color-mix(in srgb, #fff 7%, transparent); border-radius: calc(12px + 2px); padding: 18px; }
+.dc-hesap-kaydet { display: flex; justify-content: flex-end; border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); margin-top: 1.4rem; padding-top: 1.2rem; }
+@media (max-width: 991.98px) {
+    .dc-hesap-kart { position: static; }
+    .dc-hesap-menu { flex-direction: row; overflow-x: auto; }
+    .dc-hesap-menu .nav-link { white-space: nowrap; }
+    .dc-hesap-menu .nav-link small { display: none; }
+    .dc-hesap-bolum { padding: 18px; }
+}
+html[data-tema="acik"] .dc-hesap-kart, html[data-tema="acik"] .dc-hesap-bolum { background: #fff; border-color: #e5e2ec; box-shadow: 0 12px 40px rgba(30, 20, 60, .08); }
+html[data-tema="acik"] .dc-hesap-profil img { border-color: #fff; }
+html[data-tema="acik"] .dc-hesap-ust h2, html[data-tema="acik"] .dc-hesap-bolum-ust h4, html[data-tema="acik"] .dc-hesap-profil h3 { color: #141218; }
+html[data-tema="acik"] .dc-hesap-menu .nav-link { color: #3a3642 !important; }
+html[data-tema="acik"] .dc-hesap-menu .nav-link.active { color: #141218 !important; }
+html[data-tema="acik"] .dc-hesap .dc-input { background-color: #fff !important; border-color: #d6d3de !important; }
+html[data-tema="acik"] .dc-hesap .iki-fa-kutu { background: #faf9fc; border-color: #e7e4ee; }
+html[data-tema="acik"] .dc-hesap-rozetler span { background: #f1eef6; color: #4a4652; }
+html[data-tema="acik"] .dc-hesap .form-label { color: #2a2730; }

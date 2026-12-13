@@ -1,0 +1,1373 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DuckCine – Sinema Salonu & Bilet Rezervasyon</title>
+    <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/duckcine.css' %}?v={{ SURUM }}">
+    <link rel="stylesheet" href="{% static 'css/tema-acik.css' %}?v={{ SURUM }}">
+    <link rel="stylesheet" href="{% static 'css/hesap.css' %}?v={{ SURUM }}">
+    <script>
+        /* Tema ve dil tercihi sayfa çizilmeden uygulanır (bir an koyu/Türkçe görünüp değişmesin) */
+        try {
+            if (localStorage.getItem("dc-tema") === "acik") document.documentElement.setAttribute("data-tema", "acik");
+            if (/(?:^|; )dc_dil=en/.test(document.cookie)) document.documentElement.lang = "en";
+        } catch (e) { /* tarayıcı izin vermezse varsayılanlar kalır */ }
+    </script>
+</head>
+<body>
+
+    <!-- Bildirim sesi -->
+    <audio id="notifSound" src="{% static 'sound/bildirim.wav' %}" preload="auto"></audio>
+
+    <!-- =============================== NAVBAR =============================== -->
+    <nav class="dc-navbar navbar navbar-expand-xl navbar-dark fixed-top">
+        <div class="container-fluid dc-nav-inner">
+            <a class="dc-brand navbar-brand cursor-pointer" onclick="DC.go('home')" aria-label="DuckCine ana sayfa">
+                <img src="{% static 'img/logo.png' %}" alt="" class="dc-logo">
+                <span class="dc-brand-text"><span class="dc-duck">Duck</span>Cine</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2 d-xl-none ms-auto me-2">
+                <a class="dc-bell cursor-pointer" onclick="DC.notif.toggle(event)" aria-label="Bildirimler">
+                    <i class="fa-solid fa-bell"></i><span class="dc-badge js-notif-badge" style="display:none">0</span>
+                </a>
+            </div>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#dcNav" aria-label="Menüyü aç">
+                <i class="fa-solid fa-bars fs-2 text-white"></i>
+            </button>
+
+            <div class="collapse navbar-collapse justify-content-end" id="dcNav">
+                <ul class="navbar-nav align-items-xl-center dc-nav-links">
+                    <li class="nav-item"><a class="nav-link cursor-pointer" id="nav-home" onclick="DC.go('home')">Filmler &amp; Seanslar</a></li>
+                    <li class="nav-item"><a class="nav-link cursor-pointer" id="nav-tickets" onclick="DC.go('tickets')"><i class="fa-solid fa-ticket me-2"></i>Biletlerim<span class="dc-count js-ticket-count" style="display:none">0</span></a></li>
+                    <li class="nav-item"><a class="nav-link cursor-pointer" id="nav-recommend" onclick="DC.go('recommend')"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Film Öner</a></li>
+                    <li class="nav-item" id="nav-help-item" style="display:none"><a class="nav-link cursor-pointer" id="nav-help" onclick="DC.go('help')"><i class="fa-solid fa-robot me-2"></i>AI Entegreli Yardım ve Destek</a></li>
+                    <li class="nav-item dropdown" id="nav-admin-item" style="display:none">
+                        <a class="nav-link dropdown-toggle cursor-pointer" id="nav-yonetim" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-screwdriver-wrench me-2"></i>Yönetim</a>
+                        <ul class="dropdown-menu dropdown-menu-dark dc-user-menu dc-yonetim-menu" aria-labelledby="nav-yonetim">
+                            <li><a class="dropdown-item cursor-pointer" id="nav-admin" onclick="DC.go('admin')"><i class="fa-solid fa-screwdriver-wrench me-2 text-warning"></i>Admin Paneli</a></li>
+                            <li><a class="dropdown-item cursor-pointer" id="nav-dogrulama" onclick="DC.go('dogrulama')"><i class="fa-solid fa-qrcode me-2 text-purple"></i>Bilet Doğrulama</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item d-xl-none d-flex align-items-center gap-2 py-2">
+                        <button type="button" class="dc-ayar-btn js-tema-btn" onclick="DC.temaDegistir()" title="Açık / koyu tema" aria-label="Açık / koyu tema"><i class="fa-solid fa-sun"></i></button>
+                        <button type="button" class="dc-ayar-btn js-dil-btn" onclick="DC.dilDegistir()" title="English" aria-label="Dil değiştir"><span class="js-dil-etiket">EN</span></button>
+                        <span class="small text-secondary">Tema · Dil</span>
+                    </li>
+                    <li class="nav-item d-none d-xl-flex align-items-center gap-1 mx-1">
+                    <button type="button" class="dc-ayar-btn js-tema-btn" onclick="DC.temaDegistir()" title="Açık / koyu tema" aria-label="Açık / koyu tema"><i class="fa-solid fa-sun"></i></button>
+                    <button type="button" class="dc-ayar-btn js-dil-btn" onclick="DC.dilDegistir()" title="English" aria-label="Dil değiştir"><span class="js-dil-etiket">EN</span></button>
+                    </li>
+                    <li class="nav-item d-none d-xl-block"><a class="nav-link cursor-pointer dc-icon-link" onclick="DC.movies.focusSearch()" title="Film ara" aria-label="Film ara"><i class="fa-solid fa-magnifying-glass"></i></a></li>
+                    <li class="nav-item d-none d-xl-block position-relative">
+                        <a class="nav-link dc-bell cursor-pointer" onclick="DC.notif.toggle(event)" aria-label="Bildirimler">
+                            <i class="fa-solid fa-bell"></i><span class="dc-badge js-notif-badge" style="display:none">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item dc-auth" id="auth-buttons-container"></li>
+                </ul>
+            </div>
+        </div>
+        <!-- Bildirim paneli -->
+        <div class="dc-notif-panel shadow-lg" id="notifPanel" style="display:none">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary">
+                <span class="fw-bold text-purple">Bildirimler</span>
+                <button class="btn-close btn-close-white btn-sm" onclick="DC.notif.close()" aria-label="Kapat"></button>
+            </div>
+            <div id="notifList" class="dc-notif-list"></div>
+            <div class="p-2 border-top border-secondary" id="notifFooter" style="display:none">
+                <button class="btn btn-sm btn-outline-danger w-100 fw-bold" onclick="DC.notif.clearAll()"><i class="fa-solid fa-trash me-1"></i>Tümünü Sil</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- =============================== ANA SAYFA =============================== -->
+    <div id="home-view" class="dc-view">
+        <header class="hero-section text-white d-flex align-items-center" data-kapak="{% static 'img/arkaplan-video-kapak.jpg' %}"
+                data-video-mp4="/video/arkaplan.mp4?v={{ SURUM }}" data-video-webm="/video/arkaplan.webm?v={{ SURUM }}"
+                data-video-mobil-mp4="/video/arkaplan-mobil.mp4?v={{ SURUM }}" data-video-mobil-webm="/video/arkaplan-mobil.webm?v={{ SURUM }}">
+            <div class="container text-center">
+                <h1 class="display-4 fw-bold mb-3">En İyi Filmler <span class="dc-duck">DuckCine</span> Salonlarında</h1>
+                <p class="lead mb-4 text-light">Saniyeler içinde yerini seç, biletini kap!</p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <button onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})" class="btn btn-purple btn-lg px-5 shadow">Seansları İncele</button>
+                    <button onclick="DC.go('recommend')" class="btn btn-outline-light btn-lg px-4"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Bana Film Öner</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container my-5" id="movies">
+            <div class="row align-items-center mb-4 g-3">
+                <div class="col-lg-6">
+                    <div class="d-flex gap-2 category-tabs flex-wrap">
+                        <button class="btn btn-purple px-4" id="btnVizyon" onclick="DC.movies.setCategory('vizyon')">Vizyondakiler</button>
+                        <button class="btn btn-outline-light px-4" id="btnYakinda" onclick="DC.movies.setCategory('yakinda')">Yakında Vizyonda</button>
+                    </div>
+                </div>
+                <div class="col-lg-6 d-flex justify-content-lg-end">
+                    <div class="input-group position-relative dc-search" role="search">
+                        <input type="text" id="searchInput" autocomplete="off" class="form-control bg-dark text-white border-secondary custom-search"
+                               placeholder="Film, tür veya yönetmen ara..." aria-label="Film ara">
+                        <i class="fa-solid fa-xmark text-danger position-absolute cursor-pointer" id="clearSearchBtn" style="display:none" onclick="DC.movies.clearSearch()" title="Aramayı temizle"></i>
+                        <button class="btn btn-purple px-3" type="button" id="searchBtn" aria-label="Ara"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <div id="searchResultsDropdown" class="dropdown-menu dropdown-menu-dark w-100 shadow-lg mt-1"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap mb-4" id="genreChips"></div>
+            <div class="row g-4" id="movie-list-container">
+                <div class="col-12 text-center py-5"><div class="spinner-border text-purple"></div></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- =============================== BİLETLERİM =============================== -->
+    <div id="tickets-view" class="dc-view" style="display:none">
+        <section class="container dc-section">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h3 class="dc-title">Biletlerim</h3>
+            </div>
+            <div id="tickets-message" class="text-center py-5 fs-5 fw-bold" style="display:none"></div>
+            <div id="user-tickets-content" style="display:none">
+                <h5 class="text-success border-bottom border-secondary pb-2 mb-3 mt-2"><i class="fa-solid fa-ticket me-2"></i>Aktif Biletlerim</h5>
+                <div class="row mb-5" id="active-ticket-list-container"></div>
+                <div class="d-flex justify-content-between align-items-center border-bottom border-danger pb-2 mb-3">
+                    <h5 class="text-danger mb-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>Geçmiş Biletlerim</h5>
+                    <button class="btn btn-sm btn-outline-secondary" id="clearPastBtn" onclick="DC.tickets.clearPast()"><i class="fa-solid fa-broom me-1"></i>Geçmişi Temizle</button>
+                </div>
+                <div class="row" id="past-ticket-list-container"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =============================== FİLM ÖNER =============================== -->
+    <div id="recommend-view" class="dc-view" style="display:none">
+        <section class="container dc-section" style="max-width: 900px;">
+            <h3 class="dc-title mb-2">Bana Film Öner</h3>
+            <p class="text-secondary mb-4">Üç kısa soruya cevap ver, vizyondaki filmler arasından sana en uygun olanları bulalım.</p>
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body p-4">
+                    <div class="dc-steps mb-4" id="recSteps"></div>
+                    <div id="recQuestion"></div>
+                    <div class="d-flex justify-content-between mt-4">
+                        <button class="btn btn-outline-light" id="recBack" onclick="DC.rec.back()" style="visibility:hidden"><i class="fa-solid fa-arrow-left me-1"></i>Geri</button>
+                        <button class="btn btn-outline-light" id="recRestart" onclick="DC.rec.start()" style="display:none"><i class="fa-solid fa-rotate-left me-1"></i>Baştan Başla</button>
+                    </div>
+                </div>
+            </div>
+            <div id="recResults"></div>
+        </section>
+    </div>
+
+    <!-- =============================== YARDIM & DESTEK =============================== -->
+    <div id="help-view" class="dc-view" style="display:none">
+        <section class="container dc-section" style="max-width: 820px;">
+            <h3 class="dc-title mb-2">AI Entegreli Yardım ve Destek</h3>
+            <p class="text-secondary mb-4">Yapay zekâ destekli DuckCine asistanına aşağıdaki sorulardan birini seç. Cevap bulamazsan destek talebi aç; ekibimiz sana buradan yanıt verir.</p>
+
+            <!-- Açık talep sohbeti -->
+            <div class="card bg-dark border-secondary mb-4 talep-sohbet-kart" id="talepSohbetKart" style="display:none">
+                <div class="card-header border-secondary d-flex align-items-center gap-2 flex-wrap">
+                    <button class="btn btn-sm btn-outline-secondary text-white" onclick="DC.help.talepKapat()" title="Geri"><i class="fa-solid fa-arrow-left"></i></button>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-bold text-white text-truncate" id="talepSohbetKonu"></div>
+                        <div class="small text-secondary" id="talepSohbetAlt"></div>
+                    </div>
+                    <span class="badge" id="talepSohbetDurum"></span>
+                </div>
+                <div class="card-body p-3">
+                    <div class="destek-mesajlar" id="talepMesajlar"></div>
+                    <form id="talepYanitForm" class="destek-yanit mt-3" novalidate>
+                        <textarea name="metin" class="form-control dc-input" rows="2" maxlength="3000" placeholder="Mesajınızı yazın..."></textarea>
+                        <button type="submit" class="btn btn-purple"><i class="fa-solid fa-paper-plane"></i><span class="d-none d-sm-inline ms-2">Gönder</span></button>
+                    </form>
+                    <div class="dc-form-error small mt-1" id="talepYanitHata"></div>
+                </div>
+            </div>
+
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body p-3 p-md-4">
+                    <div class="dc-chat" id="chatBox" aria-live="polite"></div>
+                    <div class="dc-chat-options mt-3" id="chatOptions"></div>
+                    <div class="text-end mt-3">
+                        <button class="btn btn-sm btn-outline-warning" onclick="DC.help.showForm()"><i class="fa-solid fa-envelope me-1"></i>Sorunum çözülmedi, ekibe yaz</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Destek taleplerim (giriş yapmış kullanıcı) -->
+            <div class="card bg-dark border-secondary mb-4" id="taleplerimKart" style="display:none">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="text-white mb-0"><i class="fa-solid fa-ticket-simple me-2 text-purple"></i>Destek Taleplerim</h5>
+                        <button class="btn btn-sm btn-outline-light" onclick="DC.help.showForm()"><i class="fa-solid fa-plus me-1"></i>Yeni Talep</button>
+                    </div>
+                    <div id="taleplerimListe"></div>
+                </div>
+            </div>
+
+            <div class="card bg-dark border-secondary" id="helpFormCard" style="display:none">
+                <div class="card-body p-4">
+                    <h5 class="text-white mb-1"><i class="fa-solid fa-paper-plane me-2 text-purple"></i>Yeni destek talebi</h5>
+                    <p class="small text-secondary mb-3">Talebiniz ekibimize iletilir; yanıt geldiğinde bildirim alırsınız ve konuşmaya bu sayfadan devam edebilirsiniz.</p>
+                    <form id="helpTicketForm" novalidate>
+                        <div class="row g-3 mb-3 js-guest-only">
+                            <div class="col-md-6"><label class="form-label">Ad Soyad</label><input type="text" name="ad" class="form-control dc-input"></div>
+                            <div class="col-md-6"><label class="form-label">E-posta</label><input type="email" name="email" class="form-control dc-input"></div>
+                        </div>
+                        <div class="mb-3"><label class="form-label">Konu Başlığı</label><input type="text" name="konu" class="form-control dc-input" maxlength="150"></div>
+                        <div class="mb-3"><label class="form-label">Mesajınız / Sorununuz</label><textarea name="mesaj" class="form-control dc-input" rows="5" maxlength="3000"></textarea></div>
+                        <div class="dc-form-error mb-2"></div>
+                        <button type="submit" class="btn btn-purple w-100 py-2 fw-bold"><i class="fa-solid fa-paper-plane me-2"></i>Talebi Gönder</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =============================== ADMİN PANELİ =============================== -->
+    <div id="admin-view" class="dc-view" style="display:none">
+        <section class="container dc-section">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h3 class="dc-title dc-title-warning">Admin Paneli</h3>
+                <a href="/admin/" target="_blank" rel="noopener" class="small text-secondary text-decoration-none" title="Teknik yönetim ekranı; günlük işler için gerekmez"><i class="fa-solid fa-gears me-1"></i>Django Admin</a>
+            </div>
+            <ul class="nav nav-tabs border-secondary mb-4" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminFilmTab" type="button"><i class="fa-solid fa-film me-1"></i>Filmler &amp; Seanslar</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminSeansTab" type="button" id="adminSeansTabBtn"><i class="fa-regular fa-clock me-1"></i>Seanslar</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminGecmisTab" type="button" id="adminGecmisTabBtn"><i class="fa-solid fa-clock-rotate-left me-1"></i>Geçmiş Seanslar</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminIstatistikTab" type="button" id="adminIstatistikTabBtn"><i class="fa-solid fa-chart-column me-1"></i>İstatistik</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminSalonTab" type="button" id="adminSalonTabBtn"><i class="fa-solid fa-couch me-1"></i>Salonlar &amp; Koltuklar</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminKullaniciTab" type="button" id="adminKullaniciTabBtn"><i class="fa-solid fa-users me-1"></i>Kullanıcılar</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link account-tab-btn" data-bs-toggle="tab" data-bs-target="#adminDestekTab" type="button" id="adminDestekTabBtn"><i class="fa-solid fa-headset me-1"></i>Destek Talepleri <span class="badge rounded-pill bg-danger ms-1" id="adminDestekRozet" style="display:none"></span></button></li>
+            </ul>
+            <div class="tab-content">
+                <!-- Filmler -->
+                <div class="tab-pane fade show active" id="adminFilmTab">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <button class="btn btn-purple" onclick="DC.admin.filmFormAc()"><i class="fa-solid fa-plus me-1"></i>Yeni Film Ekle</button>
+                        <div class="d-flex gap-1 flex-wrap" id="adminFilmFiltre"></div>
+                        <input type="search" class="form-control dc-input ms-md-auto admin-ara" id="adminFilmAra" placeholder="Film ara...">
+                    </div>
+                    <div class="row g-3" id="adminFilmListe"></div>
+                </div>
+                <!-- Seanslar: önce film seçilir, sonra filmin seansları günlere göre listelenir -->
+                <div class="tab-pane fade" id="adminSeansTab">
+                    <!-- 1) Film listesi -->
+                    <div id="snFilmler">
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                            <div class="small text-secondary"><i class="fa-solid fa-circle-info me-1"></i>Seanslarını görmek, eklemek veya silmek için bir film seçin.</div>
+                            <input type="search" class="form-control dc-input ms-md-auto admin-ara" id="snFilmAra" placeholder="Film ara..." aria-label="Film ara">
+                        </div>
+                        <div class="row g-3" id="snFilmListe"></div>
+                    </div>
+                    <!-- 2) Seçilen filmin seansları -->
+                    <div id="snFilmDetay" style="display:none">
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                            <button type="button" class="btn btn-outline-light btn-sm" id="snGeri"><i class="fa-solid fa-arrow-left me-1"></i>Filmler</button>
+                            <div class="min-w-0 flex-grow-1">
+                                <h5 class="fw-bold mb-0 text-truncate" id="snFilmAd"></h5>
+                                <div class="small text-secondary" id="snFilmOzet"></div>
+                            </div>
+                            <button type="button" class="btn btn-purple" id="snEkleAc" data-bs-toggle="collapse" data-bs-target="#snEkleKutu" aria-expanded="false" aria-controls="snEkleKutu"><i class="fa-solid fa-plus me-1"></i>Seans Ekle</button>
+                        </div>
+
+                        <div class="collapse" id="snEkleKutu">
+                            <form id="snEkleForm" class="admin-seans-form p-3 rounded-3 mb-3" novalidate>
+                                <div class="fw-bold mb-2"><i class="fa-solid fa-plus me-1"></i>Seans Ekle</div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-3 col-6"><label class="form-label small mb-1">Salon</label><select name="salon_id" class="form-select dc-input"></select></div>
+                                    <div class="col-md-3 col-6"><label class="form-label small mb-1">Dil *</label><select name="dil" class="form-select dc-input"></select></div>
+                                    <div class="col-md-2 col-6"><label class="form-label small mb-1">Başlangıç Tarihi</label><input type="date" name="tarih" class="form-control dc-input"></div>
+                                    <div class="col-md-2 col-6"><label class="form-label small mb-1">Kaç Gün?</label><input type="number" name="gun_sayisi" value="1" min="1" max="30" class="form-control dc-input"></div>
+                                    <div class="col-md-2 col-6"><label class="form-label small mb-1">Fiyat (₺)</label><input type="number" name="fiyat" value="200" min="0" step="5" class="form-control dc-input"></div>
+                                    <div class="col-md-12"><label class="form-label small mb-1">Saatler</label><input type="text" name="saatler" class="form-control dc-input" placeholder="14:00, 20:30"></div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
+                                    <span class="small text-secondary me-1">Hızlı ekle:</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">10:30</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">14:00</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">17:30</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">21:00</button>
+                                    <button type="submit" class="btn btn-purple ms-auto"><i class="fa-solid fa-plus me-1"></i>Seansları Ekle</button>
+                                </div>
+                                <div class="form-text text-secondary" id="snEkleOnizleme"></div>
+                                <div class="dc-form-error mt-2"></div>
+                                <div id="snAtlanan" class="small text-warning mt-2"></div>
+                            </form>
+                        </div>
+
+                        <div class="admin-panel-kutu mb-3">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <div class="form-check m-0 me-2">
+                                    <input class="form-check-input" type="checkbox" id="snHepsi">
+                                    <label class="form-check-label" for="snHepsi">Tümünü seç</label>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="snSeciliSil" disabled><i class="fa-solid fa-trash me-1"></i>Seçilenleri sil (<span id="snSeciliSayi">0</span>)</button>
+                                <div class="vr d-none d-md-block mx-1"></div>
+                                <form class="input-group input-group-sm sn-adet-grup" id="snAdetForm" novalidate>
+                                    <span class="input-group-text bg-dark text-secondary border-secondary">Son</span>
+                                    <input type="number" class="form-control dc-input" name="adet" id="snAdet" min="1" max="500" placeholder="20" aria-label="Silinecek seans sayısı">
+                                    <span class="input-group-text bg-dark text-secondary border-secondary">seansı</span>
+                                    <button type="submit" class="btn btn-outline-danger"><i class="fa-solid fa-trash me-1"></i>Sil</button>
+                                </form>
+                            </div>
+                            <div class="small text-secondary mt-2">"Son N seans" en ileri tarihli seanslardan başlayarak siler. Bileti satılmış seanslar hiçbir zaman silinmez.</div>
+                        </div>
+
+                        <div id="snGunler"></div>
+                    </div>
+                </div>
+                <!-- Geçmiş Seanslar (kayıtlar ve doluluk) -->
+                <div class="tab-pane fade" id="adminGecmisTab">
+                    <div class="admin-filtre-satir mb-3">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Zaman aralığı" id="gsAralik">
+                            <button type="button" class="btn btn-outline-light" data-gun="7">Son 7 gün</button>
+                            <button type="button" class="btn btn-outline-light active" data-gun="30">Son 30 gün</button>
+                            <button type="button" class="btn btn-outline-light" data-gun="90">Son 90 gün</button>
+                        </div>
+                        <input type="date" class="form-control dc-input" id="gsBas" aria-label="Başlangıç tarihi" title="Başlangıç">
+                        <input type="date" class="form-control dc-input" id="gsBit" aria-label="Bitiş tarihi" title="Bitiş">
+                        <select class="form-select dc-input" id="gsFilm" aria-label="Film"><option value="">Tüm filmler</option></select>
+                        <select class="form-select dc-input" id="gsSalon" aria-label="Salon"><option value="">Tüm salonlar</option></select>
+                        <select class="form-select dc-input" id="gsDil" aria-label="Dil"><option value="">Tüm diller</option><option value="dublaj">Türkçe Dublaj</option><option value="altyazi">Altyazılı</option></select>
+                        <select class="form-select dc-input" id="gsSirala" aria-label="Sırala">
+                            <option value="tarih">Yeniden eskiye</option>
+                            <option value="doluluk_cok">En dolu önce</option>
+                            <option value="doluluk_az">En boş önce</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3" id="gsOzet"></div>
+                    <div class="admin-panel-kutu p-0 overflow-hidden"><div class="table-responsive"><table class="table table-dark table-hover align-middle mb-0 admin-tablo">
+                        <thead><tr><th>Tarih</th><th>Saat</th><th>Film</th><th class="d-none d-md-table-cell">Salon</th><th class="d-none d-lg-table-cell">Dil</th><th>Bilet</th><th class="ist-doluluk-kol">Doluluk</th><th class="d-none d-md-table-cell text-end">Hasılat</th></tr></thead>
+                        <tbody id="gsListe"></tbody>
+                    </table></div></div>
+                    <div class="small text-secondary mt-2" id="gsNot"></div>
+                </div>
+                <!-- İstatistik -->
+                <div class="tab-pane fade" id="adminIstatistikTab">
+                    <div class="admin-filtre-satir mb-3">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Zaman aralığı" id="isAralik">
+                            <button type="button" class="btn btn-outline-light" data-gun="7">Son 7 gün</button>
+                            <button type="button" class="btn btn-outline-light active" data-gun="30">Son 30 gün</button>
+                            <button type="button" class="btn btn-outline-light" data-gun="90">Son 90 gün</button>
+                            <button type="button" class="btn btn-outline-light" data-gun="365">Son 1 yıl</button>
+                            <button type="button" class="btn btn-outline-light" data-gun="0">Tümü</button>
+                        </div>
+                        <select class="form-select dc-input" id="isFilm" aria-label="Film"><option value="">Tüm filmler</option></select>
+                        <select class="form-select dc-input" id="isSalon" aria-label="Salon"><option value="">Tüm salonlar</option></select>
+                        <select class="form-select dc-input" id="isDil" aria-label="Dil"><option value="">Tüm diller</option><option value="dublaj">Türkçe Dublaj</option><option value="altyazi">Altyazılı</option></select>
+                    </div>
+                    <div id="istIcerik"></div>
+                </div>
+                <!-- Salonlar & Koltuklar -->
+                <div class="tab-pane fade" id="adminSalonTab">
+                    <div class="row g-4">
+                        <div class="col-lg-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-bold">Salonlar</div>
+                                <button class="btn btn-sm btn-purple" onclick="DC.adminSalon.yeniAc()"><i class="fa-solid fa-plus me-1"></i>Yeni Salon</button>
+                            </div>
+                            <div id="salonListe" class="d-grid gap-2"></div>
+                        </div>
+                        <div class="col-lg-8">
+                            <div id="salonDuzen" class="admin-panel-kutu">
+                                <div class="text-secondary text-center py-5"><i class="fa-solid fa-couch fa-2x mb-2 d-block"></i>Düzenlemek için soldan bir salon seçin.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Kullanıcılar -->
+                <div class="tab-pane fade" id="adminKullaniciTab">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <div class="d-flex gap-1 flex-wrap" id="kullaniciFiltre"></div>
+                        <div class="d-flex gap-2 flex-wrap align-items-center" id="kullaniciCevrimici" aria-live="polite"></div>
+                        <input type="search" class="form-control dc-input ms-md-auto admin-ara" id="kullaniciAra" placeholder="Ad, e-posta veya telefon ara...">
+                    </div>
+                    <div class="admin-panel-kutu p-0 overflow-hidden"><div class="table-responsive"><table class="table table-dark table-hover align-middle mb-0 admin-tablo">
+                        <thead><tr><th>Kullanıcı</th><th class="d-none d-md-table-cell">Rol</th><th class="d-none d-lg-table-cell">Bilet</th><th class="d-none d-lg-table-cell">Harcama</th><th class="d-none d-md-table-cell">Kayıt</th><th>Durum</th><th></th></tr></thead>
+                        <tbody id="kullaniciListe"></tbody>
+                    </table></div></div>
+                </div>
+                <!-- Destek Talepleri -->
+                <div class="tab-pane fade" id="adminDestekTab">
+                    <div class="row g-3 destek-duzen">
+                        <div class="col-lg-4">
+                            <div class="d-flex gap-1 flex-wrap mb-2" id="adminFilters"></div>
+                            <input type="search" class="form-control dc-input form-control-sm mb-2" id="adminDestekAra" placeholder="Konu, ad veya e-posta ara...">
+                            <div id="admin-messages-list" class="destek-liste"></div>
+                        </div>
+                        <div class="col-lg-8">
+                            <div id="adminSohbet" class="admin-panel-kutu destek-sohbet-kutu">
+                                <div class="text-secondary text-center py-5"><i class="fa-regular fa-comments fa-2x mb-2 d-block"></i>Yanıtlamak için soldan bir talep seçin.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =============================== BİLET DOĞRULAMA (yönetici) =============================== -->
+    <div id="dogrulama-view" class="dc-view" style="display:none">
+        <section class="container dc-section">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div>
+                    <h3 class="dc-title dc-title-warning mb-1">Bilet Doğrulama</h3>
+                    <div class="small text-secondary">Salon girişlerini canlı izleyin, bilet doğrulayın ve kioskları yönetin.</div>
+                </div>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <input type="date" class="form-control dc-input dg-gun" id="dgGun" aria-label="Gün">
+                    <button type="button" class="btn btn-purple fw-bold" id="dgKioskBaslatBtn"><i class="fa-solid fa-display me-2"></i>Kiosk Modunu Başlat</button>
+                </div>
+            </div>
+
+            <div class="dg-ozet mb-4" id="dgOzet" aria-live="polite"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="admin-panel-kutu mb-4">
+                        <div class="fw-bold mb-1"><i class="fa-solid fa-user-shield me-2 text-purple"></i>Görevli Doğrulaması</div>
+                        <div class="small text-secondary mb-3">QR'ı okuyucuya okutun veya bilet numarasını yazın.</div>
+                        <form id="dgForm" autocomplete="off" novalidate>
+                            <div class="input-group mb-2">
+                                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="fa-solid fa-qrcode"></i></span>
+                                <input type="text" class="form-control dc-input" id="dgKod" placeholder="DC-XXXXXXXX" aria-label="QR içeriği veya bilet numarası" spellcheck="false" autocapitalize="characters">
+                                <button type="button" class="btn btn-outline-light" id="dgKameraBtn" title="Kamerayla okut" aria-label="Kamerayla okut"><i class="fa-solid fa-camera"></i></button>
+                            </div>
+                            <div class="dg-kamera mb-2" id="dgKameraKutu" hidden>
+                                <video id="dgVideo" muted playsinline aria-label="Kamera görüntüsü"></video>
+                                <div class="dg-kamera-cerceve" aria-hidden="true"></div>
+                            </div>
+                            <div class="small text-danger mb-2" id="dgKameraHata" aria-live="polite"></div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-light flex-fill" id="dgSorgulaBtn"><i class="fa-solid fa-magnifying-glass me-1"></i>Sorgula</button>
+                                <button type="submit" class="btn btn-success flex-fill fw-bold" id="dgOnaylaBtn"><i class="fa-solid fa-door-open me-1"></i>Girişi Onayla</button>
+                            </div>
+                        </form>
+                        <div id="dgSonuc" class="mt-3" aria-live="assertive"></div>
+                    </div>
+
+                    <div class="admin-panel-kutu">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-bold"><i class="fa-solid fa-display me-2 text-purple"></i>Kiosklar</div>
+                            <button type="button" class="btn btn-sm btn-purple fw-bold" id="dgKioskEkleBtn"><i class="fa-solid fa-plus me-1"></i>Ekle</button>
+                        </div>
+                        <div id="dgKiosklar" class="d-grid gap-2"></div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="admin-panel-kutu">
+                        <div class="dg-sekmeler mb-3" role="tablist" aria-label="Giriş kayıtları">
+                            <button type="button" class="dg-sekme active" id="dgSekmeAkis" role="tab" aria-selected="true"><i class="fa-solid fa-satellite-dish me-1"></i>Canlı Akış</button>
+                            <button type="button" class="dg-sekme" id="dgSekmeArsiv" role="tab" aria-selected="false"><i class="fa-solid fa-box-archive me-1"></i>Kaldırılan Kayıtlar <span class="badge rounded-pill ms-1" id="dgArsivSayi">0</span></button>
+                        </div>
+                        <div id="dgAkisPanel">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <div class="fw-bold"><span class="dg-canli" id="dgCanliNokta" aria-hidden="true"></span>Canlı Giriş Akışı <span class="badge dg-durdu-rozet ms-1" id="dgDurduRozet" hidden>Duraklatıldı</span></div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="small text-secondary" id="dgGuncelleme"></span>
+                                <button type="button" class="btn btn-sm btn-outline-warning" id="dgDuraklatBtn" aria-pressed="false"><i class="fa-solid fa-pause me-1"></i><span>Duraklat</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-light" id="dgTemizleBtn"><i class="fa-solid fa-broom me-1"></i>Temizle</button>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Sonuç" id="dgSonucFiltre">
+                                <button type="button" class="btn btn-outline-light active" data-sonuc="">Tümü</button>
+                                <button type="button" class="btn btn-outline-light" data-sonuc="onaylandi">Onaylanan</button>
+                                <button type="button" class="btn btn-outline-light" data-sonuc="red">Reddedilen</button>
+                            </div>
+                            <select class="form-select form-select-sm dc-input dg-salon" id="dgSalon" aria-label="Salon"><option value="">Tüm salonlar</option></select>
+                            <input type="search" class="form-control form-control-sm dc-input ms-md-auto dg-ara" id="dgAra" placeholder="İsim, bilet no veya film ara...">
+                        </div>
+                        <div id="dgTemizNot" class="dg-temiz-not" hidden></div>
+                        <div id="dgAkis" class="dg-akis"></div>
+                        </div>
+
+                        <!-- Kaldırılan Kayıtlar (arşiv) -->
+                        <div id="dgArsivPanel" hidden>
+                            <div class="dg-temiz-not mb-3">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="dgOtomatikSil">
+                                    <label class="form-check-label" for="dgOtomatikSil">Kaldırılan kayıtları 24 saat sonra kendiliğinden kalıcı sil</label>
+                                </div>
+                                <span class="small" id="dgArsivBilgi"></span>
+                            </div>
+                            <div class="dg-arsiv-gunler mb-3" id="dgArsivGunler"></div>
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                                <div class="form-check mb-0 me-2">
+                                    <input class="form-check-input" type="checkbox" id="dgArsivHepsi">
+                                    <label class="form-check-label small" for="dgArsivHepsi">Tümünü seç <span class="text-secondary" id="dgArsivSecili"></span></label>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-success" id="dgArsivGeriAl" disabled><i class="fa-solid fa-rotate-left me-1"></i>Akışa geri al</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="dgArsivSeciliSil" disabled><i class="fa-solid fa-trash-can me-1"></i>Seçilenleri kalıcı sil</button>
+                                <button type="button" class="btn btn-sm btn-danger ms-md-auto" id="dgArsivHepsiniSil"><i class="fa-solid fa-dumpster me-1"></i><span id="dgArsivHepsiniSilMetin">Tümünü kalıcı sil</span></button>
+                            </div>
+                            <div class="dg-arsiv-liste" id="dgArsivListe"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =============================== GİRİŞ SAYFASI =============================== -->
+    <div id="login-view" class="dc-view auth-view" style="display:none">
+        <div class="auth-afis-duvar" aria-hidden="true"></div>
+        <div class="auth-perde" aria-hidden="true"></div>
+        <div class="auth-icerik">
+            <div class="auth-kart">
+                <div class="text-center mb-4">
+                    <img src="{% static 'img/logo.png' %}" alt="" class="auth-logo">
+                    <h2 class="fw-bold mb-1">Tekrar hoş geldin</h2>
+                    <p class="text-secondary mb-0">Biletlerine ulaşmak için giriş yap.</p>
+                </div>
+                <div class="alert alert-dark border-purple small py-2 js-login-hint" style="display:none"></div>
+                <form id="loginForm" novalidate>
+                    <div class="mb-3"><label class="form-label">E-posta veya Kullanıcı Adı</label><input type="text" name="kimlik" class="form-control dc-input" autocomplete="username"></div>
+                    <div class="mb-3"><label class="form-label">Şifre</label><input type="password" name="sifre" class="form-control dc-input" autocomplete="current-password"></div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="beni_hatirla" id="rememberMe">
+                            <label class="form-check-label small" for="rememberMe">Beni hatırla</label>
+                        </div>
+                        <a class="dc-link small cursor-pointer" onclick="DC.auth.openForgot()">Şifremi unuttum</a>
+                    </div>
+                    <div class="dc-form-error mb-2"></div>
+                    <button type="submit" class="btn btn-purple w-100 py-2 fw-semibold">Giriş Yap</button>
+                </form>
+                <div class="text-center small mt-4">Hesabın yok mu? <a class="dc-link cursor-pointer fw-semibold" onclick="DC.auth.kayitAc()">Üye Ol</a></div>
+                <div class="text-center mt-2"><a class="small text-secondary cursor-pointer text-decoration-none" onclick="DC.auth.vazgec()"><i class="fa-solid fa-arrow-left me-1"></i>Filmlere dön</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== KAYIT SAYFASI =============================== -->
+    <div id="register-view" class="dc-view auth-view" style="display:none">
+        <div class="auth-afis-duvar" aria-hidden="true"></div>
+        <div class="auth-perde" aria-hidden="true"></div>
+        <div class="auth-icerik">
+            <div class="auth-kart auth-kart-genis">
+                <div class="text-center mb-4">
+                    <img src="{% static 'img/logo.png' %}" alt="" class="auth-logo">
+                    <h2 class="fw-bold mb-1">DuckCine'ye katıl</h2>
+                    <p class="text-secondary mb-0">Koltuğunu saniyeler içinde seç, biletini kap.</p>
+                </div>
+                <div class="alert auth-uyari small py-2 js-register-hint" role="alert" style="display:none"></div>
+                <form id="registerForm" novalidate>
+                    <div class="mb-3"><label class="form-label">Ad Soyad</label><input type="text" name="ad_soyad" class="form-control dc-input" autocomplete="name"></div>
+                    <div class="mb-3"><label class="form-label">E-posta Adresi</label><input type="email" name="email" class="form-control dc-input" autocomplete="email"></div>
+                    <div class="row g-2 mb-1">
+                        <div class="col-sm-6"><label class="form-label">Şifre</label><input type="password" name="sifre" class="form-control dc-input" autocomplete="new-password"></div>
+                        <div class="col-sm-6"><label class="form-label">Şifre (Tekrar)</label><input type="password" name="sifre_tekrar" class="form-control dc-input" autocomplete="new-password"></div>
+                    </div>
+                    <div class="form-text text-secondary mb-3">En az 8 karakter; tamamen rakam olamaz.</div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="kvkk_onay" id="kvkkCheck">
+                        <label class="form-check-label small" for="kvkkCheck"><a class="dc-link cursor-pointer" onclick="DC.legal.open('kvkk')">KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin işlenmesini onaylıyorum.</label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="sozlesme_onay" id="termsCheck">
+                        <label class="form-check-label small" for="termsCheck"><a class="dc-link cursor-pointer" onclick="DC.legal.open('kullanim')">Kullanım Sözleşmesi</a>'ni okudum, onaylıyorum.</label>
+                    </div>
+                    <div class="dc-form-error mb-2"></div>
+                    <button type="submit" class="btn btn-purple w-100 py-2 fw-semibold">Hesap Oluştur</button>
+                </form>
+                <div class="text-center small mt-4">Zaten üye misin? <a class="dc-link cursor-pointer fw-semibold" onclick="DC.auth.girisAc()">Giriş Yap</a></div>
+                <div class="text-center mt-2"><a class="small text-secondary cursor-pointer text-decoration-none" onclick="DC.auth.vazgec()"><i class="fa-solid fa-arrow-left me-1"></i>Filmlere dön</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== HESAP AYARLARI =============================== -->
+    <div id="account-view" class="dc-view" style="display:none">
+        <section class="container dc-section dc-hesap">
+            <div class="dc-hesap-ust"><h2>Hesap Ayarları</h2><p>Profilinizi, güvenlik tercihlerinizi ve kayıtlı kartlarınızı tek yerden yönetin.</p></div>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <aside class="dc-hesap-kart">
+                        <div class="dc-hesap-kapak"></div>
+                        <div class="dc-hesap-profil">
+                            <img id="hesapKartAvatar" src="" alt="">
+                            <h3 id="hesapKartAd"></h3>
+                            <div class="kim" id="hesapKartKim"></div>
+                            <div class="dc-hesap-rozetler" id="hesapKartRozet"></div>
+                        </div>
+                        <nav class="nav dc-hesap-menu" role="tablist">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#profileTab" type="button" role="tab"><i class="fa-solid fa-user"></i><span><b>Profil</b><small>Ad, kullanıcı adı, fotoğraf</small></span></button>
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#securityTab" type="button" role="tab"><i class="fa-solid fa-shield-halved"></i><span><b>Güvenlik</b><small>Şifre ve iki adımlı doğrulama</small></span></button>
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#paymentTab" type="button" role="tab"><i class="fa-solid fa-credit-card"></i><span><b>Ödeme Yöntemleri</b><small>Kayıtlı kartlarınız</small></span></button>
+                        </nav>
+                    </aside>
+                </div>
+                <div class="col-lg-8">
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="profileTab" role="tabpanel">
+                        <div class="dc-hesap-bolum">
+                            <div class="dc-hesap-bolum-ust"><i class="fa-solid fa-user-pen"></i><div><h4>Profil bilgileri</h4><p>Diğer kullanıcılar sizi bu bilgilerle görmez; biletleriniz ve faturalarınızda kullanılır.</p></div></div>
+                            <form id="updateProfileForm" novalidate>
+                                <div class="mb-4">
+                                    <label class="form-label">Profil fotoğrafı</label>
+                                    <div class="d-flex align-items-center gap-3 flex-wrap" id="avatarOptions"></div>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label">Ad Soyad</label><input type="text" name="ad_soyad" class="form-control dc-input"></div>
+                                    <div class="col-md-6"><label class="form-label">Kullanıcı Adı</label><input type="text" name="kullanici_adi" class="form-control dc-input"></div>
+                                    <div class="col-md-6"><label class="form-label">E-posta Adresi</label><input type="email" name="email" class="form-control dc-input" disabled></div>
+                                    <div class="col-md-6"><label class="form-label">Telefon <span class="text-secondary small">(isteğe bağlı)</span></label><input type="tel" name="telefon" class="form-control dc-input"></div>
+                                </div>
+                                <div class="dc-form-error my-2"></div>
+                                <div class="dc-hesap-kaydet"><button type="submit" class="btn btn-purple px-4"><i class="fa-solid fa-check me-2"></i>Değişiklikleri Kaydet</button></div>
+                            </form>
+                        </div>
+                        </div>
+                        <div class="tab-pane fade" id="securityTab" role="tabpanel">
+                        <div class="dc-hesap-bolum">
+                            <div class="dc-hesap-bolum-ust"><i class="fa-solid fa-key"></i><div><h4>Şifre değiştir</h4><p>Güçlü bir şifre seçin ve başka sitelerde kullanmayın.</p></div></div>
+                            <form id="passwordForm" novalidate >
+                                <div class="mb-3"><label class="form-label">Mevcut Şifre</label><input type="password" name="eski_sifre" class="form-control dc-input" autocomplete="current-password"></div>
+                                <div class="row g-3 mb-2">
+                                    <div class="col-md-6"><label class="form-label">Yeni Şifre</label><input type="password" name="yeni_sifre" class="form-control dc-input" autocomplete="new-password"></div>
+                                    <div class="col-md-6"><label class="form-label">Yeni Şifre (Tekrar)</label><input type="password" name="yeni_sifre_tekrar" class="form-control dc-input" autocomplete="new-password"></div>
+                                </div>
+                                <div class="form-text text-secondary mb-2">En az 8 karakter; tamamen rakam veya çok yaygın bir şifre olamaz.</div>
+                                <div class="dc-form-error mb-2"></div>
+                                <div class="dc-hesap-kaydet"><button type="submit" class="btn btn-purple px-4"><i class="fa-solid fa-key me-2"></i>Şifreyi Güncelle</button></div>
+                            </form>
+                        </div>
+                        <div class="dc-hesap-bolum">
+                            <div class="dc-hesap-bolum-ust"><i class="fa-solid fa-shield-halved"></i><div><h4>İki adımlı doğrulama</h4><p>Girişte şifrenize ek olarak e-postanıza gelen kod istenir.</p></div></div>
+                            <div id="twoFaKutu" class="iki-fa-kutu">
+                                <div class="d-flex align-items-start gap-3 mb-3">
+                                    <div class="iki-fa-ikon" id="twoFaIkon"><i class="fa-solid fa-shield-halved"></i></div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="text-white mb-1">İki Adımlı Doğrulama (2FA) <span class="badge ms-1" id="twoFaDurum"></span></h6>
+                                        <div class="small text-secondary" id="twoFaAciklama"></div>
+                                    </div>
+                                </div>
+                                <!-- Adım 1: şifre -->
+                                <form id="twoFaForm" novalidate>
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-sm-7" style="max-width:360px"><label class="form-label small mb-1">Onay için şifreniz</label><input type="password" name="sifre" class="form-control dc-input" autocomplete="current-password"></div>
+                                        <div class="col-sm-auto"><button type="submit" class="btn" id="twoFaBtn"></button></div>
+                                    </div>
+                                    <div class="dc-form-error small mt-2"></div>
+                                </form>
+                                <!-- Adım 2: e-postadaki kod (sadece açarken) -->
+                                <form id="twoFaKodForm" novalidate style="display:none">
+                                    <div class="alert alert-dark border-purple small py-2 mb-2" id="twoFaKodBilgi"></div>
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-sm-5" style="max-width:220px"><label class="form-label small mb-1">6 haneli kod</label><input type="text" name="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="form-control dc-input text-center fs-5 letter-spacing-2" placeholder="••••••"></div>
+                                        <div class="col-sm-auto d-flex gap-2 flex-wrap">
+                                            <button type="submit" class="btn btn-success"><i class="fa-solid fa-check me-1"></i>Doğrula ve Aç</button>
+                                            <button type="button" class="btn btn-outline-secondary text-white" id="twoFaVazgec">Vazgeç</button>
+                                        </div>
+                                    </div>
+                                    <div class="small mt-2"><a class="dc-link cursor-pointer" id="twoFaTekrar">Kod gelmedi mi? Tekrar gönder</a> <span class="text-secondary">(Spam klasörünü de kontrol edin.)</span></div>
+                                    <div class="dc-form-error small mt-2"></div>
+                                </form>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="tab-pane fade" id="paymentTab" role="tabpanel">
+                        <div class="dc-hesap-bolum">
+                            <div class="dc-hesap-bolum-ust"><i class="fa-solid fa-credit-card"></i><div><h4>Kayıtlı kartlarım</h4><p>Kart numarası ve CVV sunucumuzda saklanmaz.</p></div></div>
+                            <div class="d-flex justify-content-end mb-3">
+                                <button class="btn btn-sm btn-purple px-3" onclick="DC.account.toggleCardForm()"><i class="fa-solid fa-plus me-1"></i>Yeni Kart Ekle</button>
+                            </div>
+                            <div id="add-card-form-container" style="display:none" class="mb-3 p-3 border border-secondary rounded bg-black">
+                                <h6 class="text-white mb-3 border-bottom border-secondary pb-2">Yeni Kart Bilgileri</h6>
+                                <div class="dc-card-fields" data-prefix="add"></div>
+                                <div class="dc-form-error mb-2" id="addCardError"></div>
+                                <button class="btn btn-sm btn-success w-100 fw-bold" onclick="DC.account.saveNewCard()">Kartı Kaydet</button>
+                                <div class="small text-secondary mt-2"><i class="fa-solid fa-lock me-1"></i>Kart numarası ve CVV sunucumuzda saklanmaz; ödeme kuruluşu yalnızca bir anahtar (token) verir.</div>
+                            </div>
+                            <div id="saved-cards-list"></div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =============================== FOOTER =============================== -->
+    <footer class="bg-black text-white text-center py-4 border-top border-secondary mt-5">
+        <div class="container">
+            <div class="mb-3 d-flex justify-content-center flex-wrap gap-3">
+                <span class="fs-5"><i class="fa-brands fa-instagram"></i> DuckCine</span>
+                <span class="fs-5"><i class="fa-brands fa-x-twitter"></i> DuckCine</span>
+            </div>
+            <div class="mb-2 small">
+                <a class="dc-link cursor-pointer" onclick="DC.legal.open('kvkk')">KVKK Aydınlatma Metni</a> ·
+                <a class="dc-link cursor-pointer" onclick="DC.legal.open('kullanim')">Kullanım Sözleşmesi</a>
+            </div>
+            <p class="mb-0">&copy; <span id="yil">2026</span> DuckCine Sinemaları. Tüm Hakları Saklıdır.</p>
+        </div>
+    </footer>
+
+    <!-- =============================== FİLM DETAY =============================== -->
+    <div class="modal fade" id="filmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="filmModalTitle">Film</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body" id="filmModalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== BİLET PENCERESİ (adım adım) =============================== -->
+    <div class="modal fade" id="bookingModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl modal-fullscreen-sm-down booking-dialog" id="bookingDialog">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="bookingModalTitle">Bilet Al</h5>
+                    <button type="button" class="btn-close btn-close-white" onclick="DC.booking.close()" aria-label="Kapat"></button>
+                </div>
+                <div class="px-3 pt-3">
+                    <div class="dc-steps" id="bookingSteps">
+                        <div class="dc-step" data-step="1"><span>1</span>Seans &amp; Koltuk</div>
+                        <div class="dc-step" data-step="2"><span>2</span>Ödeme</div>
+                        <div class="dc-step" data-step="3"><span>3</span>Biletin Hazır</div>
+                    </div>
+                </div>
+
+                <!-- ADIM 1 -->
+                <div class="modal-body" id="bookingStep1">
+                    <div class="row g-4">
+                        <!-- Sol: tarih + seans + özet -->
+                        <div class="col-lg-5 booking-sol">
+                            <div class="mb-3">
+                                <div class="dc-step-label"><span class="dc-step-no"><i class="fa-solid fa-language"></i></span>Dil seçin</div>
+                                <div class="dil-secim" id="dilSecim"></div>
+                                <div class="dil-uyari mt-2" id="dilNot" style="display:none"></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="dc-step-label"><span class="dc-step-no"><i class="fa-regular fa-calendar"></i></span>Tarih seçin</div>
+                                <div class="date-strip" id="date-times-container"></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="dc-step-label"><span class="dc-step-no"><i class="fa-regular fa-clock"></i></span>Seans seçin <span class="text-secondary fw-normal ms-2" id="selectedDayTitle"></span></div>
+                                <div class="session-grid" id="session-times-container"><span class="text-secondary small">Önce tarih seçin.</span></div>
+                            </div>
+                            <div class="p-3 bg-secondary bg-opacity-10 rounded d-flex justify-content-between align-items-center flex-wrap gap-2 booking-ozet">
+                                <div style="display:none">Dil: <strong id="selectedDilText"></strong></div>
+                                <div>Seçilen Koltuklar: <strong id="selectedSeatsText" class="text-purple">-</strong></div>
+                                <div>Toplam Tutar: <strong id="totalPriceText" class="text-success">0 ₺</strong></div>
+                            </div>
+                            <div class="dc-form-error mt-2" id="bookingError"></div>
+                        </div>
+                        <!-- Sağ: koltuk haritası -->
+                        <div class="col-lg-7">
+                            <div id="seatArea" style="display:none">
+                                <div class="dc-step-label"><span class="dc-step-no"><i class="fa-solid fa-couch"></i></span>Koltuk seçin <span class="text-secondary small fw-normal ms-2" id="seatLiveInfo"></span></div>
+                                <div class="text-center">
+                                    <div class="screen mb-3">PERDE YÖNÜ</div>
+                                    <div class="seat-scroll"><div class="seat-container mx-auto" id="seatGrid"></div></div>
+                                    <div class="d-flex justify-content-center gap-4 mt-3 small flex-wrap">
+                                        <div><span class="seat-sample available"></span> Boş</div>
+                                        <div><span class="seat-sample selected"></span> Seçili</div>
+                                        <div><span class="seat-sample occupied"></span> Dolu</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="seatPlaceholder" class="seat-placeholder">
+                                <i class="fa-solid fa-couch"></i>
+                                <div>Koltuk haritası için soldan bir seans seçin.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADIM 2 -->
+                <div class="modal-body" id="bookingStep2" style="display:none">
+                    <form id="paymentForm" novalidate>
+                        <div class="row g-4">
+                            <!-- Sol: sipariş özeti, süre, sözleşmeler -->
+                            <div class="col-lg-5 odeme-sol">
+                                <div class="dc-timer mb-2" id="reservationTimer"><i class="fa-regular fa-clock me-2"></i>Koltuklarınız <strong id="timerText">10:00</strong> boyunca ayrıldı.</div>
+                                <div class="p-3 bg-black rounded mb-2 small" id="orderSummary"></div>
+                                <div class="d-flex justify-content-between align-items-center mb-3 px-3 py-2 bg-black rounded">
+                                    <span>Ödenecek Tutar</span>
+                                    <span id="paymentModalTotal" class="text-success fw-bold fs-5">0 ₺</span>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" id="onBilgiCheck">
+                                    <label class="form-check-label small" for="onBilgiCheck"><a class="dc-link cursor-pointer" onclick="DC.legal.open('on-bilgilendirme', DC.booking.siparisNo())">Ön Bilgilendirme Formu</a>'nu okudum.</label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="mesafeliCheck">
+                                    <label class="form-check-label small" for="mesafeliCheck"><a class="dc-link cursor-pointer" onclick="DC.legal.open('mesafeli-satis', DC.booking.siparisNo())">Mesafeli Satış Sözleşmesi</a>'ni onaylıyorum.</label>
+                                </div>
+                                <div class="iptal-kosul small mb-2"><i class="fa-solid fa-circle-info me-2"></i><strong>İptal koşulu:</strong> Seanstan 2 saat öncesine kadar iptal edebilirsiniz. Bedel <strong>site bakiyesi</strong> olarak iade edilir; karta veya banka hesabına iade yapılmaz (<a class="dc-link cursor-pointer" onclick="DC.legal.open('kullanim')">Kullanım Sözleşmesi</a> md. 3).</div>
+                                <div class="dc-demo-pay small"><i class="fa-solid fa-flask me-2"></i><strong>Demo ödeme:</strong> Simülasyondur, kartınızdan para çekilmez.</div>
+                            </div>
+                            <!-- Sağ: ödeme yöntemi ve kart -->
+                            <div class="col-lg-7">
+                                <div class="odeme-bakiye mb-3" id="odemeBakiye" hidden>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="bakiyeKullanCheck">
+                                        <label class="form-check-label" for="bakiyeKullanCheck"><i class="fa-solid fa-wallet me-2 text-success"></i>Site bakiyemi kullan <strong id="odemeBakiyeTutar">0 ₺</strong></label>
+                                    </div>
+                                    <div class="small text-secondary mt-1" id="odemeBakiyeOzet"></div>
+                                </div>
+                                <div id="kartAlani">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Ödeme Yöntemi</label>
+                                    <select id="paymentMethodSelect" class="form-select dc-input"></select>
+                                </div>
+                                <div id="newCardDetails" style="display:none">
+                                    <div class="dc-card-fields" data-prefix="pay"></div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="saveCardCheck">
+                                        <label class="form-check-label small" for="saveCardCheck">Bu kartı sonraki ödemelerim için kaydet</label>
+                                    </div>
+                                    <div class="mb-2" id="saveCardNameWrap" style="display:none">
+                                        <input type="text" id="saveCardName" class="form-control dc-input form-control-sm" placeholder="Kart adı (örn: Maaş Kartım)" maxlength="50">
+                                    </div>
+                                </div>
+                                <div class="small text-secondary"><i class="fa-solid fa-shield-halved me-1 text-success"></i>3D Secure doğrulaması ödeme kuruluşu tarafından yapılır. Kart bilgileriniz sunucumuzda saklanmaz.</div>
+                                </div>
+                                <div class="dc-form-error mt-2" id="paymentError"></div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ADIM 3 -->
+                <div class="modal-body text-center" id="bookingStep3" style="display:none">
+                    <div class="mb-2 text-success fs-1"><i class="fa-solid fa-circle-check"></i></div>
+                    <h3 class="fw-bold mb-2">Ödemeniz Başarıyla Gerçekleşti!</h3>
+                    <p class="mb-1">Biletiniz oluşturuldu ve Biletlerim listenize eklendi.</p>
+                    <p class="text-info small mb-4" id="email-sent-info"></p>
+                    <div id="successTicketContentContainer" class="d-flex justify-content-center mb-2"></div>
+                </div>
+
+                <div class="modal-footer border-secondary" id="bookingFooter">
+                    <button type="button" class="btn btn-secondary" id="bookingBackBtn" onclick="DC.booking.back()">İptal</button>
+                    <button type="button" class="btn btn-purple" id="bookingNextBtn" onclick="DC.booking.next()" disabled>Ödemeye Geç</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== KOD (2FA / E-POSTA DOĞRULAMA) =============================== -->
+    <div class="modal fade" id="codeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fa-solid fa-shield-halved me-2 text-success"></i><span id="codeModalTitle">Doğrulama</span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="text-secondary mb-4" id="codeModalText"></p>
+                    <form id="codeForm" novalidate>
+                        <input type="text" name="kod" inputmode="numeric" autocomplete="one-time-code" class="form-control dc-input mb-3 text-center fs-3 letter-spacing-2" maxlength="6" placeholder="••••••">
+                        <div class="dc-form-error mb-2"></div>
+                        <button type="submit" class="btn btn-purple w-100 py-2 fw-bold">Doğrula ve Devam Et</button>
+                    </form>
+                    <button class="btn btn-link dc-link small mt-2" id="resendCodeBtn" onclick="DC.auth.resendCode()">Kodu tekrar gönder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== ŞİFREMİ UNUTTUM / SIFIRLA =============================== -->
+    <div class="modal fade" id="forgotModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Şifremi Unuttum</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-secondary small">Hesabınıza kayıtlı e-postayı girin, şifre sıfırlama bağlantısı gönderelim.</p>
+                    <form id="forgotForm" novalidate>
+                        <input type="email" name="email" class="form-control dc-input mb-3" placeholder="E-posta adresiniz">
+                        <div class="dc-form-error mb-2"></div>
+                        <button type="submit" class="btn btn-purple w-100">Bağlantı Gönder</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="resetModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Yeni Şifre Belirle</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="resetForm" novalidate>
+                        <div class="mb-3"><label class="form-label">Yeni Şifre</label><input type="password" name="sifre" class="form-control dc-input" autocomplete="new-password"></div>
+                        <div class="mb-3"><label class="form-label">Yeni Şifre (Tekrar)</label><input type="password" name="sifre_tekrar" class="form-control dc-input" autocomplete="new-password"></div>
+                        <div class="dc-form-error mb-2"></div>
+                        <button type="submit" class="btn btn-purple w-100">Şifreyi Güncelle</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== YASAL METİN & ONAY =============================== -->
+    <div class="modal fade" id="legalModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="legalTitle">Yasal Metin</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body"><pre class="dc-legal" id="legalBody"></pre></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-body p-4 text-center">
+                    <div class="fs-1 text-warning mb-2"><i class="fa-solid fa-circle-exclamation"></i></div>
+                    <p id="confirmText" class="mb-4"></p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                        <button class="btn btn-danger" id="confirmOk">Evet</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== ADMİN: FİLM FORMU =============================== -->
+    <div class="modal fade" id="filmFormModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="filmFormBaslik">Yeni Film</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="filmForm" novalidate>
+                        <div class="row g-4">
+                            <div class="col-lg-3 col-md-4">
+                                <label class="form-label fw-bold">Afiş</label>
+                                <div id="afisOnizleme" class="mb-2"></div>
+                                <label class="btn btn-outline-light w-100 mb-2">
+                                    <i class="fa-solid fa-image me-1"></i>Afiş Seç
+                                    <input type="file" name="afis" accept="image/jpeg,image/png,image/webp" class="d-none">
+                                </label>
+                                <button type="button" class="btn btn-sm btn-outline-danger w-100" id="afisKaldirBtn" style="display:none"><i class="fa-solid fa-trash me-1"></i>Afişi Kaldır</button>
+                                <div class="form-text text-secondary">JPG, PNG veya WEBP · en fazla <span id="afisMaxMb">5</span> MB · dikey (2:3) afişler en iyi görünür.</div>
+                            </div>
+                            <div class="col-lg-9 col-md-8">
+                                <div class="row g-3">
+                                    <div class="col-md-7"><label class="form-label">Film Adı *</label><input type="text" name="ad" class="form-control dc-input" maxlength="150"></div>
+                                    <div class="col-md-5"><label class="form-label">Orijinal Adı</label><input type="text" name="orijinal_ad" class="form-control dc-input" maxlength="150"></div>
+                                    <div class="col-md-3 col-6"><label class="form-label">Süre (dk) *</label><input type="number" name="sure_dk" class="form-control dc-input" min="1" max="600"></div>
+                                    <div class="col-md-3 col-6"><label class="form-label">Puan (0-10)</label><input type="number" name="puan" class="form-control dc-input" min="0" max="10" step="0.1"></div>
+                                    <div class="col-md-3 col-6"><label class="form-label">Yaş Sınırı</label><select name="yas_siniri" class="form-select dc-input"></select></div>
+                                    <div class="col-md-3 col-6"><label class="form-label">Durum</label><select name="vizyon_durumu" class="form-select dc-input"></select></div>
+                                    <div class="col-md-4"><label class="form-label">Vizyon Tarihi</label><input type="date" name="vizyon_tarihi" class="form-control dc-input"></div>
+                                    <div class="col-md-8"><label class="form-label">Türler <span class="text-secondary small">(virgülle ayırın)</span></label>
+                                        <input type="text" name="turler" class="form-control dc-input" placeholder="Aksiyon, Bilim Kurgu">
+                                        <div class="d-flex flex-wrap gap-1 mt-1" id="turOneriler"></div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label mb-1">Gösterim Dili <span class="text-secondary small">(film hangi dillerde gösterilebilir? Seanslar sadece bu dillerde açılır)</span></label>
+                                        <div class="d-flex flex-wrap gap-4 film-dil-kutulari">
+                                            <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" name="dublaj" id="filmDublaj"><label class="form-check-label" for="filmDublaj"><i class="fa-solid fa-microphone me-1 text-purple"></i>Türkçe Dublaj</label></div>
+                                            <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" name="altyazi" id="filmAltyazi"><label class="form-check-label" for="filmAltyazi"><i class="fa-solid fa-closed-captioning me-1 text-info"></i>Altyazılı (orijinal dil + Türkçe altyazı)</label></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6"><label class="form-label">Yönetmen</label><input type="text" name="yonetmen" class="form-control dc-input" maxlength="120"></div>
+                                    <div class="col-md-6"><label class="form-label">Oyuncular <span class="text-secondary small">(virgülle)</span></label><input type="text" name="oyuncular" class="form-control dc-input" maxlength="400"></div>
+                                    <div class="col-md-6"><label class="form-label">Konu <span class="badge bg-secondary ms-1">TR</span></label><textarea name="konu" rows="4" class="form-control dc-input" placeholder="Filmin konusu (Türkçe)"></textarea></div>
+                                    <div class="col-md-6"><label class="form-label">Konu <span class="badge bg-secondary ms-1">EN</span> <span class="text-secondary small">(isteğe bağlı)</span></label><textarea name="konu_en" rows="4" class="form-control dc-input" placeholder="Plot in English" data-cevirme></textarea>
+                                        <div class="form-text text-secondary">Site İngilizce açıldığında bu metin gösterilir. Boş bırakılırsa Türkçe konu gösterilir.</div></div>
+                                    <div class="col-12"><label class="form-label"><i class="fa-brands fa-youtube text-danger me-1"></i>YouTube Fragman Bağlantısı</label>
+                                        <div class="input-group">
+                                            <input type="url" name="fragman_url" class="form-control dc-input" placeholder="https://www.youtube.com/watch?v=..." maxlength="200">
+                                            <a class="btn btn-outline-light" id="fragmanOnizle" target="_blank" rel="noopener" style="display:none" title="Bağlantıyı yeni sekmede aç"><i class="fa-solid fa-up-right-from-square"></i></a>
+                                        </div>
+                                        <div class="form-text text-secondary">YouTube'daki fragman videosunun adresini yapıştırın (youtube.com/watch?v=…, youtu.be/… veya youtube.com/shorts/…). Sitede film kartında ve film detayında "Fragman" butonu bu videoya yönlendirir. Boş bırakılırsa buton görünmez.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">"Bana Film Öner" etiketleri <span class="text-secondary small">(en az bir ruh hali ve bir kitle seçin)</span></label>
+                                        <div class="small text-secondary mb-1">Ruh hali</div><div class="d-flex flex-wrap gap-2 mb-2" id="etiketMod"></div>
+                                        <div class="small text-secondary mb-1">Kiminle</div><div class="d-flex flex-wrap gap-2" id="etiketKitle"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dc-form-error mt-3"></div>
+                    </form>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="button" class="btn btn-purple" id="filmKaydetBtn" onclick="DC.admin.filmKaydet()"><i class="fa-solid fa-floppy-disk me-1"></i>Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== ADMİN: SEANSLAR =============================== -->
+    <div class="modal fade" id="seansModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fa-regular fa-clock me-2 text-purple"></i><span id="seansModalBaslik">Seanslar</span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="seansForm" class="admin-seans-form p-3 rounded-3 mb-4" novalidate>
+                        <div class="fw-bold mb-2"><i class="fa-solid fa-plus me-1"></i>Seans Ekle</div>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-3 col-6"><label class="form-label small mb-1">Salon</label><select name="salon_id" class="form-select dc-input"></select></div>
+                            <div class="col-md-3 col-6"><label class="form-label small mb-1">Dil *</label>
+                                <select name="dil" class="form-select dc-input">
+                                    <option value="">Seçin…</option>
+                                    <option value="dublaj">Türkçe Dublaj</option>
+                                    <option value="altyazi">Altyazılı (orijinal dil)</option>
+                                </select></div>
+                            <div class="col-md-2 col-6"><label class="form-label small mb-1">Başlangıç Tarihi</label><input type="date" name="tarih" class="form-control dc-input"></div>
+                            <div class="col-md-2 col-6"><label class="form-label small mb-1">Kaç Gün?</label><input type="number" name="gun_sayisi" value="1" min="1" max="30" class="form-control dc-input"></div>
+                            <div class="col-md-2 col-6"><label class="form-label small mb-1">Fiyat (₺)</label><input type="number" name="fiyat" value="200" min="0" step="5" class="form-control dc-input"></div>
+                            <div class="col-md-12"><label class="form-label small mb-1">Saatler</label><input type="text" name="saatler" class="form-control dc-input" placeholder="14:00, 20:30"></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
+                            <span class="small text-secondary me-1">Hızlı ekle:</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">10:30</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">14:00</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">17:30</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-white saat-hizli">21:00</button>
+                            <button type="submit" class="btn btn-purple ms-auto"><i class="fa-solid fa-plus me-1"></i>Seansları Ekle</button>
+                        </div>
+                        <div class="form-text text-secondary">"Kaç gün" 7 ve saat "14:00, 20:30" girerseniz 7 gün boyunca her gün iki seans açılır. Aynı salonda çakışan seanslar otomatik atlanır. Dil, eklenen tüm seanslara uygulanır; dublajlı ve altyazılı seansları ayrı ayrı ekleyin.</div>
+                        <div class="dc-form-error mt-2"></div>
+                        <div id="seansAtlanan" class="small text-warning mt-2"></div>
+                    </form>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-bold">Mevcut Seanslar</div>
+                        <div class="form-check form-switch small">
+                            <input class="form-check-input" type="checkbox" id="seansGecmisGoster">
+                            <label class="form-check-label" for="seansGecmisGoster">Geçmiş seansları da göster</label>
+                        </div>
+                    </div>
+                    <div id="seansListe"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== ADMİN: KULLANICI DETAY =============================== -->
+    <div class="modal fade" id="kullaniciModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="kullaniciModalBaslik">Kullanıcı</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body" id="kullaniciModalGovde"></div>
+                <div class="modal-footer border-secondary justify-content-between">
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="kullaniciSilBtn"><i class="fa-solid fa-trash me-1"></i>Hesabı Sil</button>
+                        <button type="button" class="btn btn-outline-info btn-sm" id="kullaniciSifreBtn"><i class="fa-solid fa-key me-1"></i>Şifre sıfırlama e-postası</button>
+                    </div>
+                    <button type="button" class="btn btn-purple" id="kullaniciKaydetBtn"><i class="fa-solid fa-floppy-disk me-1"></i>Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== ADMİN: YENİ SALON =============================== -->
+    <!-- Seans düzenle (Seanslar sekmesinden) -->
+    <div class="modal fade" id="seansDuzenModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fa-regular fa-clock me-2 text-purple"></i>Seansı Düzenle</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="seansDuzenForm" novalidate>
+                        <div class="mb-3"><div class="small text-secondary">Film</div><div class="fw-bold" id="sdFilmAd"></div></div>
+                        <div class="alert alert-warning small py-2" id="sdSatisNot" style="display:none"></div>
+                        <div class="row g-2">
+                            <div class="col-12"><label class="form-label">Salon</label><select name="salon_id" class="form-select dc-input"></select></div>
+                            <div class="col-6"><label class="form-label">Tarih</label><input type="date" name="tarih" class="form-control dc-input"></div>
+                            <div class="col-6"><label class="form-label">Saat</label><input type="time" name="saat" class="form-control dc-input"></div>
+                            <div class="col-6"><label class="form-label">Dil</label><select name="dil" class="form-select dc-input"></select></div>
+                            <div class="col-6"><label class="form-label">Fiyat (₺)</label><input type="number" name="fiyat" class="form-control dc-input" min="0" step="5"></div>
+                            <div class="col-12">
+                                <div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" name="aktif" id="sdAktif"><label class="form-check-label" for="sdAktif">Satışa açık</label></div>
+                            </div>
+                        </div>
+                        <div class="dc-form-error mt-2"></div>
+                    </form>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="button" class="btn btn-purple" id="sdKaydet" onclick="DC.adminSeans.duzenKaydet(this)"><i class="fa-solid fa-floppy-disk me-1"></i>Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Salon: sayıyla sıra / koltuk ekle-kaldır -->
+    <div class="modal fade" id="salonDuzenModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fa-solid fa-table-cells me-2 text-purple"></i>Sıra / Koltuk Düzenle</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="salonDuzenForm" novalidate>
+                        <div class="sd-islemler mb-3" role="group" aria-label="İşlem">
+                            <input type="radio" class="btn-check" name="islem" id="sdSiraEkle" value="sira_ekle" checked>
+                            <label class="btn btn-sm btn-outline-success" for="sdSiraEkle"><i class="fa-solid fa-plus me-1"></i>Sıra ekle</label>
+                            <input type="radio" class="btn-check" name="islem" id="sdKoltukEkle" value="koltuk_ekle">
+                            <label class="btn btn-sm btn-outline-success" for="sdKoltukEkle"><i class="fa-solid fa-plus me-1"></i>Sıraya koltuk ekle</label>
+                            <input type="radio" class="btn-check" name="islem" id="sdSiraKaldir" value="sira_kaldir">
+                            <label class="btn btn-sm btn-outline-danger" for="sdSiraKaldir"><i class="fa-solid fa-minus me-1"></i>Sıra kaldır</label>
+                            <input type="radio" class="btn-check" name="islem" id="sdKoltukKaldir" value="koltuk_kaldir">
+                            <label class="btn btn-sm btn-outline-danger" for="sdKoltukKaldir"><i class="fa-solid fa-minus me-1"></i>Sıradan koltuk kaldır</label>
+                        </div>
+                        <div class="row g-2 mb-2" data-alan="sira_ekle">
+                            <div class="col-6"><label class="form-label">Kaç sıra eklensin?</label><input type="number" name="sira_adet" class="form-control dc-input" min="1" max="26" value="1"></div>
+                            <div class="col-6"><label class="form-label">Her sırada kaç koltuk?</label><input type="number" name="sira_koltuk" class="form-control dc-input" min="1" max="40" value="10"></div>
+                        </div>
+                        <div class="mb-2" data-alan="siralar">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">Sıralar</label>
+                                <button type="button" class="btn btn-link btn-sm text-purple p-0" id="sdTumu">Tümünü seç</button>
+                            </div>
+                            <div id="sdSiralar" class="d-flex flex-wrap gap-1"></div>
+                            <div class="invalid-feedback d-block" data-hata="siralar"></div>
+                        </div>
+                        <div class="mb-2" data-alan="adet">
+                            <label class="form-label" id="sdAdetEtiket">Her sıranın sonuna kaç koltuk?</label>
+                            <input type="number" name="adet" class="form-control dc-input" min="1" max="40" value="1">
+                        </div>
+                        <div class="sd-ozet small mt-3" id="sdOzet"></div>
+                        <div class="dc-form-error mt-2"></div>
+                    </form>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="button" class="btn btn-purple" id="sdUygula" onclick="DC.adminSalon.duzenUygula(this)"><i class="fa-solid fa-check me-1"></i>Uygula</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="salonYeniModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fa-solid fa-couch me-2 text-purple"></i>Yeni Salon</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="salonYeniForm" novalidate>
+                        <div class="mb-3"><label class="form-label">Salon Adı</label><input type="text" name="ad" class="form-control dc-input" maxlength="50" placeholder="Salon 5 (VIP)"></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label">Sıra sayısı (A–Z)</label><input type="number" name="sira_sayisi" class="form-control dc-input" min="1" max="26" value="6"></div>
+                            <div class="col-6"><label class="form-label">Sıra başına koltuk</label><input type="number" name="sira_basi_koltuk" class="form-control dc-input" min="1" max="40" value="10"></div>
+                        </div>
+                        <div class="form-text text-secondary mb-2">Koltuklar A1, A2... şeklinde otomatik oluşur. Bozuk/olmayan koltukları sonra haritadan kapatabilirsiniz.</div>
+                        <div class="dc-form-error"></div>
+                    </form>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="button" class="btn btn-purple" onclick="DC.adminSalon.yeniKaydet(this)"><i class="fa-solid fa-plus me-1"></i>Salonu Oluştur</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================== KİOSK (salon önü ekranı) =============================== -->
+    <div id="kiosk-view" class="kiosk" style="display:none">
+        <div class="kiosk-ust">
+            <div class="kiosk-marka"><img src="{% static 'img/logo.png' %}" alt="" class="kiosk-logo"><span><span class="dc-duck">Duck</span>Cine</span></div>
+            <div class="kiosk-ust-sag">
+                <span class="kiosk-ad" id="ksAd"></span>
+                <span class="kiosk-saat" id="ksSaat"></span>
+            </div>
+        </div>
+        <main class="kiosk-orta">
+            <div class="kiosk-kart" id="ksBekle">
+                <div class="kiosk-ikon" id="ksIkon"><i class="fa-solid fa-qrcode"></i></div>
+                <div class="kiosk-kamera" id="ksKameraKutu" hidden>
+                    <video id="ksVideo" muted playsinline aria-label="Kamera görüntüsü"></video>
+                    <div class="kiosk-kamera-cerceve" aria-hidden="true"></div>
+                </div>
+                <h1 class="kiosk-baslik">Biletinizi okutun</h1>
+                <p class="kiosk-alt" id="ksAltYazi">QR kodu okuyucuya tutun veya bilet numaranızı yazın.</p>
+                <form id="ksForm" class="kiosk-form" autocomplete="off" novalidate>
+                    <input type="text" id="ksKod" class="kiosk-input" placeholder="DC-XXXXXXXX" aria-label="Bilet numarası veya QR kodu" spellcheck="false" autocapitalize="characters" autocomplete="off">
+                    <button type="submit" class="kiosk-btn" id="ksOnaylaBtn"><i class="fa-solid fa-arrow-right"></i><span>Onayla</span></button>
+                </form>
+                <button type="button" class="kiosk-kamera-btn" id="ksKameraBtn"><i class="fa-solid fa-camera me-2"></i><span>Kamerayla okut</span></button>
+                <div class="kiosk-kamera-hata" id="ksKameraHata" aria-live="polite"></div>
+            </div>
+            <div class="kiosk-kart kiosk-sonuc" id="ksSonuc" style="display:none" aria-live="assertive"></div>
+            <div class="kiosk-kart kiosk-sonuc uyari" id="ksDurdu" hidden aria-live="assertive">
+                <div class="kiosk-sonuc-ikon"><i class="fa-solid fa-circle-pause"></i></div>
+                <h1 class="kiosk-baslik">Kiosk geçici olarak hizmet dışı</h1>
+                <p class="kiosk-alt mb-0">Lütfen salon görevlisine başvurun.</p>
+            </div>
+        </main>
+        <div class="kiosk-alt-bilgi">
+            <span><i class="fa-solid fa-circle-info me-2"></i>Sorun yaşarsanız salon görevlisine başvurun.</span>
+            <button type="button" class="kiosk-kilit" id="ksCikisBtn" title="Kiosk modundan çık (yönetici)" aria-label="Kiosk modundan çık"><i class="fa-solid fa-lock"></i></button>
+        </div>
+    </div>
+
+    <!-- Kiosk modunu başlat -->
+    <div class="modal fade" id="kioskBaslatModal" tabindex="-1" aria-labelledby="kioskBaslatBaslik" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <form id="kioskBaslatForm" novalidate>
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title" id="kioskBaslatBaslik"><i class="fa-solid fa-display me-2 text-purple"></i><span id="kioskBaslatBaslikMetin">Kiosk Modunu Başlat</span></h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label" for="kioskAd">Kiosk adı</label>
+                        <input type="text" class="form-control dc-input" id="kioskAd" name="ad" maxlength="60" placeholder="ör. Salon önü 1" required>
+                        <div class="invalid-feedback"></div>
+                        <div class="row g-2 mt-2">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="kioskSifre">Çıkış şifresi</label>
+                                <input type="password" class="form-control dc-input" id="kioskSifre" maxlength="32" autocomplete="new-password" placeholder="En az 4 karakter" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="kioskSifre2">Çıkış şifresi (tekrar)</label>
+                                <input type="password" class="form-control dc-input" id="kioskSifre2" maxlength="32" autocomplete="new-password" required>
+                            </div>
+                        </div>
+                        <div class="text-danger small mt-2" id="kioskBaslatHata"></div>
+                        <ul class="small text-secondary mt-3 mb-0 ps-3 kiosk-maddeler" id="kioskMaddeEkle" hidden>
+                            <li>Kiosk kaydı oluşturulur ve size bir kurulum bağlantısı ile QR kodu verilir.</li>
+                            <li>Bağlantıyı kiosk olacak bilgisayarda açın ya da QR'ı o cihazın kamerasıyla okutun; cihaz kendiliğinden kiosk moduna geçer.</li>
+                            <li>Bağlantı sadece bir kez gösterilir. Kaybederseniz kiosku kapatıp yeniden başlatarak yeni bağlantı alabilirsiniz.</li>
+                            <li>Kiosktan çıkmak için burada belirlediğiniz çıkış şifresi kullanılır.</li>
+                        </ul>
+                        <ul class="small text-secondary mt-3 mb-0 ps-3 kiosk-maddeler" id="kioskMaddeBuCihaz">
+                            <li>Bu bilgisayar tam ekran bilet doğrulama ekranına dönüşür; menüler kilitlenir.</li>
+                            <li>Bu cihazdaki yönetici oturumunuz kapatılır. Diğer cihazlardaki oturumunuz etkilenmez.</li>
+                            <li>Kiosk sadece bilet doğrulayabilir; yönetim işlemlerine erişemez.</li>
+                            <li>Kiosktan çıkmak için sağ alttaki kilit simgesine basıp burada belirlediğiniz çıkış şifresini girin.</li>
+                        </ul>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-purple fw-bold"><i class="fa-solid fa-play me-2"></i><span id="kioskBaslatBtnMetin">Başlat</span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kiosk kurulum bağlantısı (başka cihazı kiosk yapmak için) -->
+    <div class="modal fade" id="kioskKurulumModal" tabindex="-1" aria-labelledby="kioskKurulumBaslik" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="kioskKurulumBaslik"><i class="fa-solid fa-circle-check me-2 text-success"></i><span id="kioskKurulumAd">Kiosk hazır</span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="small text-secondary mb-3">Kiosk olacak cihazda bu bağlantıyı açın ya da QR kodu o cihazın kamerasıyla okutun. Cihaz kendiliğinden kiosk ekranına geçer.</p>
+                    <div class="kiosk-kurulum-qr mx-auto mb-3" id="kioskKurulumQr"></div>
+                    <div class="input-group">
+                        <input type="text" class="form-control dc-input small" id="kioskKurulumLink" readonly aria-label="Kurulum bağlantısı">
+                        <button type="button" class="btn btn-outline-light" id="kioskKurulumKopyala"><i class="fa-solid fa-copy me-1"></i>Kopyala</button>
+                    </div>
+                    <div class="small text-warning mt-3"><i class="fa-solid fa-triangle-exclamation me-1"></i>Bu bağlantı sadece şimdi gösterilir ve kiosk anahtarını içerir; kimseyle paylaşmayın.</div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-purple fw-bold" data-bs-dismiss="modal">Tamam</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kiosk modundan çık -->
+    <div class="modal fade" id="kioskCikisModal" tabindex="-1" aria-labelledby="kioskCikisBaslik" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <form id="kioskCikisForm" novalidate>
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title" id="kioskCikisBaslik"><i class="fa-solid fa-lock me-2 text-warning"></i>Kiosk Modundan Çık</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="small text-secondary mb-3">Kiosk başlatılırken belirlenen çıkış şifresini girin. Çıkınca bu kiosk kapatılır.</div>
+                        <label class="form-label" for="kioskCikisSifre">Çıkış şifresi</label>
+                        <input type="password" class="form-control dc-input kiosk-sifre-input" id="kioskCikisSifre" name="sifre" maxlength="32" autocomplete="off" required>
+                        <div class="text-danger small mt-2" id="kioskCikisHata"></div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-warning fw-bold"><i class="fa-solid fa-right-from-bracket me-2"></i>Çık</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim kutucukları (toast) -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastArea"></div>
+
+    <script>
+        window.DC_CONFIG = {
+            avatarlar: {
+                kedi1: "{% static 'img/avatar/kedi1.jpg' %}",
+                kedi2: "{% static 'img/avatar/kedi2.jpg' %}",
+                kedi3: "{% static 'img/avatar/kedi3.jpg' %}",
+                kedi4: "{% static 'img/avatar/kedi4.jpg' %}"
+            },
+            avatarAdlari: { kedi1: "Sarman", kedi2: "Siyah", kedi3: "Tekir", kedi4: "Beyaz" },
+            logo: "{% static 'img/logo.png' %}"
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/core.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/ceviri-en.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/ceviri.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/ayarlar.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/afis-duvari.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/auth.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/notifications.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/movies.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/booking.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/tickets.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/bakiye.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/account.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/recommend.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/help.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/admin.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/admin-seans.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/admin-istatistik.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/admin-salon.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/admin-kullanici.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/admin-destek.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/qr-kamera.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/dogrulama.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/kiosk.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/hero-sahne.js' %}?v={{ SURUM }}"></script>
+    <script src="{% static 'js/main.js' %}?v={{ SURUM }}"></script>
+</body>
+</html>
